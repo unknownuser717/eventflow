@@ -8,9 +8,12 @@ namespace App\Enum;
  */
 enum RegistrationStatus: string
 {
-    /** Inscription validée (événement gratuit, ou paiement reçu au ticket 2). */
+    /** Inscription validée à un événement gratuit. */
     case Confirmed = 'confirmed';
 
-    /** Ticket 2 : en attente du webhook Stripe. */
+    /** Ticket 2 : place réservée, en attente du webhook Stripe « checkout.session.completed ». */
     case PendingPayment = 'pending_payment';
+
+    /** Ticket 2 : paiement confirmé PAR LE WEBHOOK Stripe (jamais par le retour du navigateur). */
+    case Paid = 'paid';
 }

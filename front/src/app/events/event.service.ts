@@ -12,6 +12,8 @@ export interface EventItem {
   location: string;
   capacity: number;
   remainingPlaces: number;
+  /** Ticket 2 : prix en centimes (0 = gratuit) */
+  priceCents: number;
 }
 
 /** Une inscription de l'utilisateur connecté (voir api/src/Entity/Registration.php). */
@@ -20,8 +22,12 @@ export interface Registration {
   id: number;
   /** IRI de l'événement, ex. "/api/events/3" */
   event: string;
-  status: 'confirmed' | 'pending_payment';
+  status: 'confirmed' | 'pending_payment' | 'paid';
   createdAt: string;
+  /** Ticket 2 : page Stripe Checkout, tant que le paiement est en attente */
+  checkoutUrl?: string | null;
+  /** Ticket 2 : au-delà, la place réservée est rendue */
+  paymentExpiresAt?: string | null;
 }
 
 /** Collection au format JSON-LD / Hydra renvoyée par API Platform. */
@@ -56,12 +62,15 @@ export class EventService {
   }
 }
 
-/** Extrait le message lisible d'une erreur API Platform (champ "detail"). */
+/**
+ * Extrait le message lisible d'une erreur API Platform (champ "detail").
+ * Les 503 (paiement indisponible, ticket 2) portent aussi un message prévu pour l'utilisateur.
+ */
 export function apiErrorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     const body = error.error as { detail?: string; description?: string } | null;
     const message = body?.detail ?? body?.description;
-    if (message && error.status < 500) {
+    if (message && (error.status < 500 || error.status === 503)) {
       return message;
     }
     if (error.status === 0) {

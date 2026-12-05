@@ -1,13 +1,29 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe, DOCUMENT } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage, EventItem, EventService, Registration } from './event.service';
+
+/** « 15,00 € » (séparateur insécable fourni par Intl) */
+const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
 @Component({
   selector: 'app-event-list',
   imports: [DatePipe],
   template: `
     <h1>Événements à venir</h1>
+
+    <!-- Ticket 2 : simple message au retour de Stripe. Rien n'est validé ici : seul le webhook passe l'inscription à « payée ». -->
+    @if (payment() === 'success') {
+      <p class="banner banner-ok" role="status">
+        Merci ! Votre paiement est en cours de confirmation par Stripe : votre inscription
+        apparaîtra comme payée d'ici quelques instants.
+      </p>
+    } @else if (payment() === 'cancel') {
+      <p class="banner" role="status">
+        Paiement annulé. Votre place reste réservée quelques minutes : vous pouvez payer ou annuler
+        votre inscription.
+      </p>
+    }
 
     @if (loadError()) {
       <p class="error" role="alert">{{ loadError() }}</p>
@@ -20,9 +36,14 @@ import { apiErrorMessage, EventItem, EventService, Registration } from './event.
           <li class="card">
             <h2>{{ event.title }}</h2>
             <p>{{ event.startsAt | date: 'EEEE d MMMM y, HH:mm' }} · {{ event.location }}</p>
+            <p class="price">{{ price(event) }}</p>
 
             <p class="places">
-              @if (registration) {
+              @if (registration?.status === 'pending_payment') {
+                <span class="badge badge-pending">Paiement en attente</span>
+              } @else if (registration?.status === 'paid') {
+                <span class="badge badge-ok">Payé</span>
+              } @else if (registration) {
                 <span class="badge badge-ok">Inscrit</span>
               } @else if (event.remainingPlaces === 0) {
                 <span class="badge badge-full">Complet</span>
@@ -36,6 +57,16 @@ import { apiErrorMessage, EventItem, EventService, Registration } from './event.
             </p>
 
             @if (registration) {
+              @if (registration.status === 'pending_payment' && registration.checkoutUrl) {
+                <button
+                  type="button"
+                  class="primary"
+                  [disabled]="busy() === event.id"
+                  (click)="pay(registration)"
+                >
+                  Payer
+                </button>
+              }
               <button
                 type="button"
                 [disabled]="busy() === event.id"
@@ -67,6 +98,10 @@ import { apiErrorMessage, EventItem, EventService, Registration } from './event.
 })
 export class EventList {
   private readonly service = inject(EventService);
+  private readonly document = inject(DOCUMENT);
+
+  /** Ticket 2 : ?payment=success|cancel, ajouté par Stripe au retour (liaison des query params par le routeur). */
+  readonly payment = input<string>();
 
   protected readonly events = signal<EventItem[] | null>(null);
   protected readonly registrations = signal<Registration[]>([]);
@@ -85,12 +120,33 @@ export class EventList {
     this.load();
   }
 
+  /** « Gratuit » ou « 15,00 € » */
+  protected price(event: EventItem): string {
+    if (!event.priceCents) {
+      return 'Gratuit';
+    }
+    return EUROS.format(event.priceCents / 100);
+  }
+
   protected register(event: EventItem): void {
     this.startAction(event);
     this.service.register(event).subscribe({
-      next: () => this.load(),
+      next: (registration) => {
+        // Événement payant : direction la page Stripe Checkout.
+        if (registration.status === 'pending_payment' && registration.checkoutUrl) {
+          this.pay(registration);
+        } else {
+          this.load();
+        }
+      },
       error: (error: unknown) => this.fail(event, error),
     });
+  }
+
+  protected pay(registration: Registration): void {
+    if (registration.checkoutUrl) {
+      this.document.location.assign(registration.checkoutUrl);
+    }
   }
 
   protected cancel(event: EventItem, registration: Registration): void {
