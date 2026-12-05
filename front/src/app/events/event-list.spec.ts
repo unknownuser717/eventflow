@@ -84,4 +84,38 @@ describe('EventList', () => {
     );
     expect(buttons).toEqual(['Payer', 'Annuler']);
   });
+
+  const registration = (status: string, ticketAvailable: boolean) => ({
+    '@id': '/api/registrations/7',
+    id: 7,
+    event: '/api/events/1',
+    status,
+    createdAt: '2030-01-01T09:00:00+00:00',
+    ticketAvailable,
+  });
+
+  it('affiche « Télécharger mon billet » et le télécharge en blob avec le JWT', async () => {
+    const card = (await render([event(1, 2)], [registration('confirmed', true)])).querySelector(
+      '.card',
+    )!;
+    const download = Array.from(card.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Télécharger mon billet',
+    );
+    expect(download).toBeDefined();
+
+    download!.click();
+
+    // Passe par HttpClient (donc par l'intercepteur JWT), en binaire.
+    const request = http.expectOne({ method: 'GET', url: '/api/registrations/7/ticket' });
+    expect(request.request.responseType).toBe('blob');
+  });
+
+  it('affiche « Billet en préparation » tant que le billet d’une inscription payée n’existe pas', async () => {
+    const card = (await render([event(1, 2, 1500)], [registration('paid', false)])).querySelector(
+      '.card',
+    )!;
+
+    expect(card.textContent).toContain('Billet en préparation : il arrive aussi par mail.');
+    expect(card.textContent).not.toContain('Télécharger mon billet');
+  });
 });

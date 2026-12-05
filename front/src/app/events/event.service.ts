@@ -28,6 +28,8 @@ export interface Registration {
   checkoutUrl?: string | null;
   /** Ticket 2 : au-delà, la place réservée est rendue */
   paymentExpiresAt?: string | null;
+  /** Ticket 3 : le billet PDF a été généré par le worker et peut être téléchargé */
+  ticketAvailable?: boolean;
 }
 
 /** Collection au format JSON-LD / Hydra renvoyée par API Platform. */
@@ -59,6 +61,14 @@ export class EventService {
 
   cancel(registration: Registration): Observable<void> {
     return this.http.delete<void>(registration['@id']);
+  }
+
+  /**
+   * Ticket 3 : billet PDF. Passe par HttpClient pour que l'intercepteur ajoute le JWT :
+   * un simple lien <a href> n'enverrait pas le token et recevrait un 401.
+   */
+  downloadTicket(registration: Registration): Observable<Blob> {
+    return this.http.get(`${registration['@id']}/ticket`, { responseType: 'blob' });
   }
 }
 
