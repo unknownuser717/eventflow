@@ -122,3 +122,26 @@ button:disabled {
   color: #1f2328;
   border: 1px solid #c9ccd1;
 }
+
+/* Ticket 2 : prix, paiement en attente, bandeau au retour de Stripe */
+.price {
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.badge-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.banner {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.banner-ok {
+  background: #dcfce7;
+  color: #166534;
+}

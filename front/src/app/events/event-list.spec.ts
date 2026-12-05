@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { EventList } from './event-list';
 
-const event = (id: number, remainingPlaces: number) => ({
+const event = (id: number, remainingPlaces: number, priceCents = 0) => ({
   '@id': `/api/events/${id}`,
   id,
   title: `Événement ${id}`,
@@ -12,6 +12,7 @@ const event = (id: number, remainingPlaces: number) => ({
   location: 'Salle 101',
   capacity: 3,
   remainingPlaces,
+  priceCents,
 });
 
 describe('EventList', () => {
@@ -25,10 +26,12 @@ describe('EventList', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  async function render() {
+  async function render(events = [event(1, 2), event(2, 0)], registrations: object[] = []) {
     const fixture = TestBed.createComponent(EventList);
-    http.expectOne('/api/events').flush({ member: [event(1, 2), event(2, 0)], totalItems: 2 });
-    http.expectOne('/api/registrations').flush({ member: [], totalItems: 0 });
+    http.expectOne('/api/events').flush({ member: events, totalItems: events.length });
+    http
+      .expectOne('/api/registrations')
+      .flush({ member: registrations, totalItems: registrations.length });
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -57,5 +60,28 @@ describe('EventList', () => {
     TestBed.tick();
 
     expect(element.querySelector('.error')?.textContent).toContain('Complet : il ne reste plus');
+  });
+
+  it('affiche le prix et « Paiement en attente » avec les boutons Payer et Annuler', async () => {
+    const pending = {
+      '@id': '/api/registrations/7',
+      id: 7,
+      event: '/api/events/1',
+      status: 'pending_payment',
+      createdAt: '2030-01-01T09:00:00+00:00',
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_123',
+      paymentExpiresAt: '2030-01-01T09:35:00+00:00',
+    };
+    const cards = (await render([event(1, 2, 1500), event(2, 0)], [pending])).querySelectorAll(
+      '.card',
+    );
+
+    expect(cards[0].querySelector('.price')?.textContent).toMatch(/15,00\s€/);
+    expect(cards[1].querySelector('.price')?.textContent).toContain('Gratuit');
+    expect(cards[0].querySelector('.badge-pending')?.textContent).toContain('Paiement en attente');
+    const buttons = Array.from(cards[0].querySelectorAll('button')).map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(buttons).toEqual(['Payer', 'Annuler']);
   });
 });
