@@ -1,0 +1,127 @@
+# EventFlow - environnement de développement complet.
+#   docker compose up            -> tout démarre (premier lancement : 3-5 min)
+#   docker compose --profile stripe up   -> + Stripe CLI pour recevoir les webhooks (ticket 2)
+#
+# Ports modifiables via un fichier .env à la racine (voir .env.example) en cas de conflit.
+
+name: eventflow
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: eventflow
+      POSTGRES_USER: eventflow
+      POSTGRES_PASSWORD: eventflow
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "eventflow", "-U", "eventflow"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports:
+      - "${RABBITMQ_UI_PORT:-15672}:15672" # interface web : guest / guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025" # boîte mail de dev : tous les mails envoyés arrivent ici
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+  api:
+    build: ./api
+    image: eventflow-api
+    volumes: &api-volumes
+      - ./api:/app
+      # vendor/ et var/ restent dans Docker : x4 plus rapide sous Windows/macOS.
+      # Pour l'autocomplétion de l'IDE : docker compose cp api:/app/vendor ./api/
+      - api_vendor:/app/vendor
+      - api_var:/app/var
+    environment: &api-env
+      DATABASE_URL: "postgresql://eventflow:eventflow@database:5432/eventflow?serverVersion=16&charset=utf8"
+      MESSENGER_TRANSPORT_DSN: "amqp://guest:guest@rabbitmq:5672/%2f/messages"
+      MAILER_DSN: "smtp://mailpit:1025"
+      DEFAULT_URI: "http://localhost:${API_PORT:-8000}"
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://localhost:8000/health') ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 600s # premier démarrage : composer install
+
+  # Consomme la file RabbitMQ (mails, génération de billets...).
+  # Il redémarre seul s'il plante, par exemple quand RabbitMQ est coupé : essayez !
+  worker:
+    build: ./api
+    image: eventflow-api
+    volumes: *api-volumes
+    environment:
+      <<: *api-env
+      SKIP_SETUP: "1"
+    command: ["php", "bin/console", "messenger:consume", "async", "-vv", "--time-limit=3600"]
+    restart: unless-stopped
+    healthcheck: # remplace celui de l'image FrankenPHP, qui vise le serveur web (absent ici)
+      test: ["CMD-SHELL", "grep -q messenger:consume /proc/1/cmdline"]
+      interval: 10s
+    depends_on:
+      api:
+        condition: service_healthy
+
+  front:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - ./front:/app
+      - front_node_modules:/app/node_modules # node_modules reste dans Docker (rapide sous Windows/macOS)
+    environment:
+      API_URL: http://api:8000
+    # npm ci seulement si package-lock.json a changé depuis la dernière installation
+    command:
+      - sh
+      - -c
+      - |
+        cmp -s package-lock.json node_modules/.installed-lock || (npm ci --no-audit --no-fund && cp package-lock.json node_modules/.installed-lock)
+        exec npx ng serve --host 0.0.0.0 --poll 2000
+    ports:
+      - "${FRONT_PORT:-4200}:4200"
+    depends_on:
+      - api
+
+  # Ticket 2 : relaie les webhooks Stripe (mode test) vers l'API.
+  # Nécessite STRIPE_API_KEY=sk_test_... dans le .env racine.
+  stripe:
+    image: stripe/stripe-cli:latest
+    profiles: [stripe]
+    command: ["listen", "--forward-to", "http://api:8000/api/webhooks/stripe"]
+    environment:
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+    depends_on:
+      - api
+
+volumes:
+  database_data:
+  api_vendor:
+  api_var:
+  front_node_modules:

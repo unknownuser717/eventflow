@@ -1,0 +1,16 @@
+<header class="topbar">
+  <a routerLink="/events" class="brand">EventFlow</a>
+  @if (auth.isAuthenticated()) {
+    <span class="muted"
+      >{{ auth.email() }}
+      @if (auth.isAdmin()) {
+        (admin)
+      }
+    </span>
+    <button type="button" (click)="logout()">Déconnexion</button>
+  }
+</header>
+
+<main>
+  <router-outlet />
+</main>

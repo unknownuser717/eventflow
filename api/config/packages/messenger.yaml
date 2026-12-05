@@ -1,0 +1,28 @@
+framework:
+    messenger:
+        # Un message qui échoue après toutes ses tentatives atterrit ici
+        # (php bin/console messenger:failed:show / messenger:failed:retry)
+        failure_transport: failed
+
+        transports:
+            # RabbitMQ avec Docker (voir compose.yaml), Doctrine en local sans Docker (voir .env)
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 2000
+                    multiplier: 3
+            failed: 'doctrine://default?queue_name=failed'
+
+        routing:
+            # Tous les mails partent en asynchrone : le worker les envoie à Mailpit
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            # Ticket 3 : routez ici votre message de génération de billet
+            # App\Message\GenerateTicket: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                failed: 'in-memory://'

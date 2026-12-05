@@ -1,0 +1,22 @@
+api_platform:
+    title: EventFlow API
+    description: 'Billetterie associative - starter du module Développement intégré'
+    version: 0.1.0
+    formats:
+        jsonld: ['application/ld+json']
+        json: ['application/json']
+    docs_formats:
+        jsonld: ['application/ld+json']
+        jsonopenapi: ['application/vnd.openapi+json']
+        html: ['text/html']
+    swagger:
+        # Bouton "Authorize" dans Swagger UI : collez le token obtenu via POST /api/login
+        http_auth:
+            JWT:
+                scheme: bearer
+                bearerFormat: JWT
+        persist_authorization: true
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']

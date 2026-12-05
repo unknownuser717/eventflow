@@ -1,0 +1,8 @@
+# Fins de ligne LF partout, même sous Windows :
+# indispensable pour les scripts shell exécutés dans les conteneurs Linux (docker-entrypoint.sh).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary

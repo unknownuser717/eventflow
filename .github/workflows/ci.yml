@@ -1,0 +1,119 @@
+# Pipeline EventFlow : 3 jobs.
+#   api   : lint PHP + config Symfony + tests PHPUnit (SQLite, aucun service requis)
+#   front : lint ESLint/Prettier + tests Vitest + build de production Angular
+#   smoke : "démo depuis un clone propre" -> docker compose up, puis on vérifie que tout répond
+name: CI
+
+on:
+  push:
+    branches: [main, sqlite]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (lint + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: amqp, intl, pdo_sqlite, pdo_pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('api/composer.lock') }}
+
+      - run: composer validate --no-check-publish
+      - run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Lint (style PHP)
+        run: vendor/bin/php-cs-fixer check --diff
+
+      - name: Lint (config Symfony + mapping Doctrine)
+        run: |
+          php bin/console lint:yaml config --parse-tags
+          php bin/console lint:container
+          php bin/console doctrine:schema:validate --skip-sync
+
+      - name: Tests
+        run: |
+          php bin/console lexik:jwt:generate-keypair --skip-if-exists
+          php bin/phpunit
+
+  front:
+    name: Front (lint + tests + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  smoke:
+    name: Smoke test (docker compose up)
+    runs-on: ubuntu-latest
+    needs: [api, front]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Démarrage de la stack complète
+        run: docker compose up -d --build --wait --wait-timeout 600
+
+      - name: Vérifications de bout en bout
+        run: |
+          set -e
+          curl -fsS http://localhost:8000/health
+
+          # Sans token : 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/events)" = 401
+
+          # Login puis liste des événements
+          TOKEN=$(curl -fsS -X POST http://localhost:8000/api/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"user@eventflow.test","password":"password"}' | jq -r .token)
+          curl -fsS http://localhost:8000/api/events -H "Authorization: Bearer $TOKEN" | jq -e '.totalItems > 0'
+
+          # Le front répond (le premier build Angular peut prendre un moment)
+          for i in $(seq 1 60); do curl -fsS http://localhost:4200 | grep -q '<app-root>' && break; sleep 2; done
+          curl -fsS http://localhost:4200 | grep -q '<app-root>'
+
+          # Chaîne asynchrone : mail -> RabbitMQ -> worker -> Mailpit
+          docker compose exec -T api php bin/console app:mail:test ci@eventflow.test
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8025/api/v1/messages | jq -e '.total > 0' && exit 0
+            sleep 1
+          done
+          echo "Le mail n'est jamais arrivé dans Mailpit" >&2
+          exit 1
+
+      - name: Logs en cas d'échec
+        if: failure()
+        run: docker compose logs --tail 100
+
+      - name: Arrêt
+        if: always()
+        run: docker compose down -v

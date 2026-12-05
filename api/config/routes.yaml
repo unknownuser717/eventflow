@@ -1,0 +1,10 @@
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute
+
+# Route traitée par le firewall "login" (json_login + Lexik JWT), aucun contrôleur à écrire
+api_login:
+    path: /api/login
+    methods: [POST]
