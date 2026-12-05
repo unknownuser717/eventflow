@@ -17,8 +17,8 @@ framework:
         routing:
             # Tous les mails partent en asynchrone : le worker les envoie à Mailpit
             Symfony\Component\Mailer\Messenger\SendEmailMessage: async
-            # Ticket 3 : routez ici votre message de génération de billet
-            # App\Message\GenerateTicket: async
+            # Ticket 3 : génération du billet PDF + envoi du mail, par le worker
+            App\Message\GenerateTicket: async
 
 when@test:
     framework:
