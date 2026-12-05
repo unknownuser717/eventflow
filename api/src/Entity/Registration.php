@@ -26,6 +26,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: RegistrationRepository::class)]
 // Le doublon est interdit PAR LA BASE, pas seulement par le code PHP.
 #[ORM\UniqueConstraint(name: 'uniq_registration_user_event', columns: ['user_id', 'event_id'])]
+// Ticket 2 : retrouver l'inscription à partir de la session Checkout reçue dans le webhook
+#[ORM\UniqueConstraint(name: 'uniq_registration_stripe_session', columns: ['stripe_session_id'])]
 #[ApiResource(
     operations: [
         new GetCollection(
@@ -72,6 +74,20 @@ class Registration
     #[ORM\Column]
     #[Groups(['registration:read'])]
     private \DateTimeImmutable $createdAt;
+
+    /** Ticket 2 : identifiant de la session Stripe Checkout (cs_test_...). Interne, non exposé. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $stripeSessionId = null;
+
+    /** Ticket 2 : page de paiement Stripe, pour (re)lancer le paiement depuis le front. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    #[Groups(['registration:read'])]
+    private ?string $checkoutUrl = null;
+
+    /** Ticket 2 : au-delà, la session Checkout a expiré et la place réservée est libérée. */
+    #[ORM\Column(nullable: true)]
+    #[Groups(['registration:read'])]
+    private ?\DateTimeImmutable $paymentExpiresAt = null;
 
     public function __construct()
     {
@@ -122,5 +138,52 @@ class Registration
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getStripeSessionId(): ?string
+    {
+        return $this->stripeSessionId;
+    }
+
+    public function getCheckoutUrl(): ?string
+    {
+        return $this->checkoutUrl;
+    }
+
+    public function getPaymentExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->paymentExpiresAt;
+    }
+
+    /** Ticket 2 : place réservée en attendant le paiement. */
+    public function awaitPayment(\DateTimeImmutable $expiresAt): static
+    {
+        $this->status = RegistrationStatus::PendingPayment;
+        $this->paymentExpiresAt = $expiresAt;
+
+        return $this;
+    }
+
+    public function attachCheckout(string $sessionId, string $url): static
+    {
+        $this->stripeSessionId = $sessionId;
+        $this->checkoutUrl = $url;
+
+        return $this;
+    }
+
+    /** Ticket 2 : appelé UNIQUEMENT par le webhook checkout.session.completed. */
+    public function markPaid(): static
+    {
+        $this->status = RegistrationStatus::Paid;
+        $this->checkoutUrl = null;
+        $this->paymentExpiresAt = null;
+
+        return $this;
+    }
+
+    public function isPendingPayment(): bool
+    {
+        return RegistrationStatus::PendingPayment === $this->status;
     }
 }

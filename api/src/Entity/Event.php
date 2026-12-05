@@ -15,6 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Événement. Ticket 1 : compteur de places prises (registeredCount) et places restantes.
+ * Ticket 2 : prix en centimes (priceCents).
  */
 #[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ApiResource(
@@ -63,6 +64,11 @@ class Event
      */
     #[ORM\Column(options: ['default' => 0])]
     private int $registeredCount = 0;
+
+    /** Ticket 2 : prix en centimes (1500 = 15,00 €). 0 = gratuit, pas de passage par Stripe. */
+    #[ORM\Column(options: ['default' => 0])]
+    #[Assert\PositiveOrZero]
+    private int $priceCents = 0;
 
     public function getId(): ?int
     {
@@ -127,6 +133,23 @@ class Event
         $this->capacity = $capacity;
 
         return $this;
+    }
+
+    public function getPriceCents(): int
+    {
+        return $this->priceCents;
+    }
+
+    public function setPriceCents(int $priceCents): static
+    {
+        $this->priceCents = $priceCents;
+
+        return $this;
+    }
+
+    public function isFree(): bool
+    {
+        return 0 === $this->priceCents;
     }
 
     public function getRegisteredCount(): int
