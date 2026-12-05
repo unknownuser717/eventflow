@@ -41,7 +41,7 @@ final class SeedCommand
 
         if (0 === $this->em->getRepository(Event::class)->count([])) {
             $events = [
-                               // [titre, lieu, jauge, date, prix en centimes (0 = gratuit)]
+                // [titre, lieu, jauge, date, prix en centimes (0 = gratuit)]
                 ['Soirée jeux de société', 'Salle polyvalente', 30, '+7 days 19:00', 0],
                 ["Concert de l'orchestre étudiant", 'Amphi A', 200, '+14 days 20:30', 1500],
                 ['Atelier réparation vélo', 'Parking IUT', 3, '+21 days 14:00', 0],
