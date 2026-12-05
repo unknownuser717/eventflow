@@ -145,3 +145,6 @@ vendor: ## Copie vendor/ en local pour l'autocomplétion de l'IDE
 
 perms: ## Linux/WSL : rend les fichiers générés par les conteneurs à votre utilisateur
 	sudo chown -R $$(id -u):$$(id -g) api front
+
+concurrency: ## Ticket 1 : N inscriptions simultanées, vérifie que la jauge tient (n=20)
+	$(API) php bin/console app:concurrency-test --requests=$(or $(n),20)
