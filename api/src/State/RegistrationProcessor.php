@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Payment\PaymentGateway;
 use App\Payment\PaymentUnavailableException;
 use App\Registration\SeatManager;
+use App\Ticket\TicketRequester;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,6 +37,9 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  * Ticket 2 : événement payant -> inscription « en attente de paiement » (qui compte dans la jauge),
  * puis création de la page Stripe Checkout APRÈS le COMMIT : on ne garde jamais le verrou pendant
  * un appel réseau. Si Stripe est injoignable, la place est rendue et l'utilisateur reçoit un 503 lisible.
+ *
+ * Ticket 3 : événement gratuit -> billet demandé au worker APRÈS le COMMIT (le PDF et le mail ne
+ * ralentissent pas la requête). Événement payant : c'est le webhook Stripe qui le demandera.
  */
 final class RegistrationProcessor implements ProcessorInterface
 {
@@ -53,6 +57,7 @@ final class RegistrationProcessor implements ProcessorInterface
         private readonly SeatManager $seats,
         private readonly PaymentGateway $payments,
         private readonly LoggerInterface $logger,
+        private readonly TicketRequester $tickets,
     ) {
     }
 
@@ -101,6 +106,9 @@ final class RegistrationProcessor implements ProcessorInterface
 
         if ($data->isPendingPayment()) {
             $this->startCheckout($data);
+        } else {
+            // RabbitMQ injoignable : l'inscription reste valide, voir TicketRequester.
+            $this->tickets->request($data);
         }
 
         return $data;
