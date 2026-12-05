@@ -14,8 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Seule entité métier du starter.
- * Inscriptions, paiements, billets : tout le reste est à construire (voir docs/tickets).
+ * Événement. Ticket 1 : compteur de places prises (registeredCount) et places restantes.
  */
 #[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ApiResource(
@@ -55,6 +54,15 @@ class Event
     #[ORM\Column]
     #[Assert\Positive]
     private int $capacity = 50;
+
+    /**
+     * Ticket 1 : nombre de places prises (inscriptions confirmées + en attente de paiement).
+     * Compteur stocké plutôt que COUNT(*) : lecture gratuite dans la liste, mais il n'est modifié
+     * QUE sous verrou (voir RegistrationProcessor / RegistrationCancelProcessor) pour ne jamais dériver.
+     * Pas de setter : non modifiable via l'API.
+     */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $registeredCount = 0;
 
     public function getId(): ?int
     {
@@ -119,5 +127,28 @@ class Event
         $this->capacity = $capacity;
 
         return $this;
+    }
+
+    public function getRegisteredCount(): int
+    {
+        return $this->registeredCount;
+    }
+
+    /** Exposé dans GET /api/events et GET /api/events/{id} sous le nom « remainingPlaces ». */
+    public function getRemainingPlaces(): int
+    {
+        return max(0, $this->capacity - $this->registeredCount);
+    }
+
+    /** À appeler uniquement avec l'événement verrouillé (PESSIMISTIC_WRITE). */
+    public function incrementRegisteredCount(): void
+    {
+        ++$this->registeredCount;
+    }
+
+    /** À appeler uniquement avec l'événement verrouillé (PESSIMISTIC_WRITE). */
+    public function decrementRegisteredCount(): void
+    {
+        $this->registeredCount = max(0, $this->registeredCount - 1);
     }
 }
