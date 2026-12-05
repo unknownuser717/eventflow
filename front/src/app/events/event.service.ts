@@ -1,15 +1,27 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 /** Forme d'un Event renvoyé par l'API (voir api/src/Entity/Event.php). */
 export interface EventItem {
+  '@id': string;
   id: number;
   title: string;
   description: string | null;
   startsAt: string;
   location: string;
   capacity: number;
+  remainingPlaces: number;
+}
+
+/** Une inscription de l'utilisateur connecté (voir api/src/Entity/Registration.php). */
+export interface Registration {
+  '@id': string;
+  id: number;
+  /** IRI de l'événement, ex. "/api/events/3" */
+  event: string;
+  status: 'confirmed' | 'pending_payment';
+  createdAt: string;
 }
 
 /** Collection au format JSON-LD / Hydra renvoyée par API Platform. */
@@ -27,4 +39,34 @@ export class EventService {
       .get<HydraCollection<EventItem>>('/api/events')
       .pipe(map((collection) => collection.member));
   }
+
+  /** Uniquement MES inscriptions (filtrées côté API). */
+  myRegistrations(): Observable<Registration[]> {
+    return this.http
+      .get<HydraCollection<Registration>>('/api/registrations')
+      .pipe(map((collection) => collection.member));
+  }
+
+  register(event: EventItem): Observable<Registration> {
+    return this.http.post<Registration>('/api/registrations', { event: event['@id'] });
+  }
+
+  cancel(registration: Registration): Observable<void> {
+    return this.http.delete<void>(registration['@id']);
+  }
+}
+
+/** Extrait le message lisible d'une erreur API Platform (champ "detail"). */
+export function apiErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const body = error.error as { detail?: string; description?: string } | null;
+    const message = body?.detail ?? body?.description;
+    if (message && error.status < 500) {
+      return message;
+    }
+    if (error.status === 0) {
+      return "Impossible de joindre l'API. Réessayez dans un instant.";
+    }
+  }
+  return 'Une erreur inattendue est survenue. Réessayez plus tard.';
 }
