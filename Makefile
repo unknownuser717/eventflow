@@ -9,7 +9,7 @@
 	sf entity migration migrate seed require \
 	component service ng npm-install \
 	test test-api test-front lint fix ci \
-	mail-test worker-restart failed failed-retry stripe vendor perms
+	mail-test worker-restart failed failed-retry queue tickets-resend stripe vendor perms
 
 DC   = docker compose
 API  = $(DC) exec api
@@ -131,6 +131,12 @@ failed: ## Liste les messages en échec
 
 failed-retry: ## Rejoue les messages en échec
 	$(API) php bin/console messenger:failed:retry --force
+
+queue: ## Ticket 3 : messages en attente dans RabbitMQ (file « messages »)
+	$(DC) exec rabbitmq rabbitmqctl list_queues name messages
+
+tickets-resend: ## Ticket 3 : redemande les billets non envoyés (après une panne de RabbitMQ)
+	$(API) php bin/console app:tickets:resend-missing
 
 stripe: ## Démarre la Stripe CLI (ticket 2, nécessite STRIPE_API_KEY dans .env)
 	$(DC) --profile stripe up -d stripe

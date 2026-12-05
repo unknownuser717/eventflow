@@ -89,6 +89,10 @@ class Registration
     #[Groups(['registration:read'])]
     private ?\DateTimeImmutable $paymentExpiresAt = null;
 
+    /** Ticket 3 : billet, créé par le worker (GenerateTicketHandler) une fois l'inscription confirmée. */
+    #[ORM\OneToOne(mappedBy: 'registration')]
+    private ?Ticket $ticket = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -185,5 +189,23 @@ class Registration
     public function isPendingPayment(): bool
     {
         return RegistrationStatus::PendingPayment === $this->status;
+    }
+
+    /** Ticket 3 : inscription qui donne droit à un billet (gratuite confirmée, ou payée). */
+    public function isConfirmed(): bool
+    {
+        return RegistrationStatus::Confirmed === $this->status || RegistrationStatus::Paid === $this->status;
+    }
+
+    public function getTicket(): ?Ticket
+    {
+        return $this->ticket;
+    }
+
+    /** Ticket 3 : exposé sous le nom « ticketAvailable » : le front affiche alors le bouton de téléchargement. */
+    #[Groups(['registration:read'])]
+    public function isTicketAvailable(): bool
+    {
+        return null !== $this->ticket;
     }
 }

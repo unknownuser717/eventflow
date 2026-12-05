@@ -1,5 +1,6 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage, EventItem, EventService, Registration } from './event.service';
 
@@ -57,6 +58,19 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
             </p>
 
             @if (registration) {
+              <!-- Ticket 3 : billet généré par le worker, quelques secondes après la confirmation -->
+              @if (registration.ticketAvailable) {
+                <button
+                  type="button"
+                  class="primary"
+                  [disabled]="busy() === event.id"
+                  (click)="downloadTicket(event, registration)"
+                >
+                  Télécharger mon billet
+                </button>
+              } @else if (registration.status === 'confirmed' || registration.status === 'paid') {
+                <p class="muted">Billet en préparation : il arrive aussi par mail.</p>
+              }
               @if (registration.status === 'pending_payment' && registration.checkoutUrl) {
                 <button
                   type="button"
@@ -149,6 +163,29 @@ export class EventList {
     }
   }
 
+  /**
+   * Ticket 3 : le PDF arrive en Blob (requête avec JWT), puis on simule un clic sur un lien
+   * de téléchargement local ; l'URL temporaire est libérée juste après.
+   */
+  protected downloadTicket(event: EventItem, registration: Registration): void {
+    this.startAction(event);
+    this.service.downloadTicket(registration).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        const link = this.document.createElement('a');
+        link.href = url;
+        link.download = `billet-${registration.id}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+        this.busy.set(null);
+      },
+      error: (error: unknown) => {
+        this.errors.update((errors) => ({ ...errors, [event.id]: ticketErrorMessage(error) }));
+        this.busy.set(null);
+      },
+    });
+  }
+
   protected cancel(event: EventItem, registration: Registration): void {
     this.startAction(event);
     this.service.cancel(registration).subscribe({
@@ -189,4 +226,15 @@ export class EventList {
     // Les places ont peut-être changé (ex. « Complet ») : on rafraîchit l'affichage.
     this.load();
   }
+}
+
+/**
+ * Ticket 3 : la réponse d'erreur est binaire (responseType blob), on ne peut pas lire son « detail » :
+ * le message est déduit du code HTTP.
+ */
+function ticketErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse && error.status === 404) {
+    return 'Billet en cours de génération, réessayez dans quelques secondes.';
+  }
+  return 'Téléchargement du billet impossible pour le moment.';
 }

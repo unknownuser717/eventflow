@@ -6,6 +6,7 @@ use App\Entity\Event;
 use App\Entity\ProcessedStripeEvent;
 use App\Entity\Registration;
 use App\Registration\SeatManager;
+use App\Ticket\TicketRequester;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,15 +32,21 @@ use Symfony\Component\Routing\Attribute\Route;
  * Idempotence : Stripe peut livrer plusieurs fois le même événement. Son id (evt_...) est mémorisé
  * dans la MÊME transaction que son effet : soit les deux sont enregistrés, soit aucun.
  *
- * Réponse rapide : rien de long ici. Billet et mail (ticket 3) partiront en asynchrone via Messenger.
+ * Réponse rapide : rien de long ici. Ticket 3 : le billet (PDF + mail) est seulement DEMANDÉ, après le
+ * COMMIT, via un message Messenger ; c'est le worker qui le génère. Si le même événement est reçu deux
+ * fois, il est ignoré avant même d'arriver ici : pas de 2e message.
  */
 #[AsController]
 final class StripeWebhookController
 {
+    /** Ticket 3 : inscription passée à « payée » par cet événement, dont il faut demander le billet après le COMMIT. */
+    private ?Registration $paidRegistration = null;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly SeatManager $seats,
         private readonly LoggerInterface $logger,
+        private readonly TicketRequester $tickets,
         #[Autowire(env: 'STRIPE_WEBHOOK_SECRET')]
         private readonly string $webhookSecret,
     ) {
@@ -48,6 +55,9 @@ final class StripeWebhookController
     #[Route('/api/webhooks/stripe', name: 'stripe_webhook', methods: ['POST'])]
     public function __invoke(Request $request): JsonResponse
     {
+        // Le contrôleur est un service partagé : ne rien garder d'une requête précédente.
+        $this->paidRegistration = null;
+
         try {
             $event = Webhook::constructEvent(
                 $request->getContent(),
@@ -77,6 +87,11 @@ final class StripeWebhookController
             return new JsonResponse(['status' => 'already_processed']);
         }
 
+        // APRÈS le COMMIT : le worker trouvera l'inscription « payée » en base.
+        if (null !== $this->paidRegistration) {
+            $this->tickets->request($this->paidRegistration);
+        }
+
         return new JsonResponse(['status' => 'processed']);
     }
 
@@ -102,6 +117,7 @@ final class StripeWebhookController
 
         if ($registration->isPendingPayment()) {
             $registration->markPaid();
+            $this->paidRegistration = $registration;
         }
     }
 
