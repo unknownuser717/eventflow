@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { EventItem, EventService } from './event.service';
+import { Component, computed, inject, signal } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { apiErrorMessage, EventItem, EventService, Registration } from './event.service';
 
 @Component({
   selector: 'app-event-list',
@@ -8,18 +9,54 @@ import { EventItem, EventService } from './event.service';
   template: `
     <h1>Événements à venir</h1>
 
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+    @if (loadError()) {
+      <p class="error" role="alert">{{ loadError() }}</p>
     } @else if (events() === null) {
       <p>Chargement…</p>
     } @else {
       <ul class="cards">
         @for (event of events(); track event.id) {
+          @let registration = registrationsByEvent().get(event['@id']);
           <li class="card">
             <h2>{{ event.title }}</h2>
             <p>{{ event.startsAt | date: 'EEEE d MMMM y, HH:mm' }} · {{ event.location }}</p>
-            <p class="muted">Jauge : {{ event.capacity }} places</p>
-            <!-- Ticket 1 : bouton « S'inscrire » + places restantes -->
+
+            <p class="places">
+              @if (registration) {
+                <span class="badge badge-ok">Inscrit</span>
+              } @else if (event.remainingPlaces === 0) {
+                <span class="badge badge-full">Complet</span>
+              }
+              <span class="muted">
+                {{ event.remainingPlaces }} place{{
+                  event.remainingPlaces > 1 ? 's' : ''
+                }}
+                restante{{ event.remainingPlaces > 1 ? 's' : '' }} sur {{ event.capacity }}
+              </span>
+            </p>
+
+            @if (registration) {
+              <button
+                type="button"
+                [disabled]="busy() === event.id"
+                (click)="cancel(event, registration)"
+              >
+                Annuler
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="primary"
+                [disabled]="busy() === event.id || event.remainingPlaces === 0"
+                (click)="register(event)"
+              >
+                S'inscrire
+              </button>
+            }
+
+            @if (errors()[event.id]; as message) {
+              <p class="error" role="alert">{{ message }}</p>
+            }
           </li>
         } @empty {
           <li>Aucun événement pour le moment.</li>
@@ -29,16 +66,71 @@ import { EventItem, EventService } from './event.service';
   `,
 })
 export class EventList {
+  private readonly service = inject(EventService);
+
   protected readonly events = signal<EventItem[] | null>(null);
-  protected readonly error = signal<string | null>(null);
+  protected readonly registrations = signal<Registration[]>([]);
+  protected readonly loadError = signal<string | null>(null);
+  /** Message d'erreur par événement (complet, déjà inscrit...) */
+  protected readonly errors = signal<Record<number, string>>({});
+  /** Id de l'événement dont une action est en cours (bouton désactivé) */
+  protected readonly busy = signal<number | null>(null);
+
+  /** IRI de l'événement -> mon inscription */
+  protected readonly registrationsByEvent = computed(
+    () => new Map(this.registrations().map((r) => [r.event, r])),
+  );
 
   constructor() {
-    inject(EventService)
-      .list()
-      .subscribe({
-        next: (events) => this.events.set(events),
-        error: () =>
-          this.error.set("Impossible de charger les événements. L'API est-elle démarrée ?"),
-      });
+    this.load();
+  }
+
+  protected register(event: EventItem): void {
+    this.startAction(event);
+    this.service.register(event).subscribe({
+      next: () => this.load(),
+      error: (error: unknown) => this.fail(event, error),
+    });
+  }
+
+  protected cancel(event: EventItem, registration: Registration): void {
+    this.startAction(event);
+    this.service.cancel(registration).subscribe({
+      next: () => this.load(),
+      error: (error: unknown) => this.fail(event, error),
+    });
+  }
+
+  /** Recharge événements + inscriptions sans recharger la page : places restantes toujours à jour. */
+  private load(): void {
+    forkJoin({
+      events: this.service.list(),
+      registrations: this.service.myRegistrations(),
+    }).subscribe({
+      next: ({ events, registrations }) => {
+        this.events.set(events);
+        this.registrations.set(registrations);
+        this.busy.set(null);
+      },
+      error: () => {
+        this.loadError.set("Impossible de charger les événements. L'API est-elle démarrée ?");
+        this.busy.set(null);
+      },
+    });
+  }
+
+  private startAction(event: EventItem): void {
+    this.busy.set(event.id);
+    this.errors.update((errors) => {
+      const others = { ...errors };
+      delete others[event.id];
+      return others;
+    });
+  }
+
+  private fail(event: EventItem, error: unknown): void {
+    this.errors.update((errors) => ({ ...errors, [event.id]: apiErrorMessage(error) }));
+    // Les places ont peut-être changé (ex. « Complet ») : on rafraîchit l'affichage.
+    this.load();
   }
 }
