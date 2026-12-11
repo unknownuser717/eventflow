@@ -93,23 +93,35 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
                 <p class="ticket-description">{{ event.description }}</p>
               }
 
-              <p class="places">
-                @if (registration?.status === 'pending_payment') {
-                  <span class="badge badge-pending">Paiement en attente</span>
-                } @else if (registration?.status === 'paid') {
-                  <span class="badge badge-registered">Payé</span>
-                } @else if (registration) {
-                  <span class="badge badge-registered">Inscrit</span>
-                } @else if (event.remainingPlaces === 0) {
-                  <span class="badge badge-full">Complet</span>
-                }
-                <span class="muted">
-                  {{ event.remainingPlaces }} place{{
-                    event.remainingPlaces > 1 ? 's' : ''
-                  }}
-                  restante{{ event.remainingPlaces > 1 ? 's' : '' }} sur {{ event.capacity }}
-                </span>
-              </p>
+              @if (registration || event.remainingPlaces === 0) {
+                <p class="places">
+                  @if (registration?.status === 'pending_payment') {
+                    <span class="badge badge-pending">Paiement en attente</span>
+                  } @else if (registration?.status === 'paid') {
+                    <span class="badge badge-registered">Payé</span>
+                  } @else if (registration) {
+                    <span class="badge badge-registered">Inscrit</span>
+                  } @else {
+                    <span class="badge badge-full">Complet</span>
+                  }
+                </p>
+              }
+
+              <!-- Jauge : vert, orange puis rouge selon le remplissage (le texte reste la vraie information) -->
+              <div class="gauge" [attr.data-level]="fillLevel(event)">
+                <p class="gauge-label">
+                  <span>
+                    {{ event.remainingPlaces }} place{{
+                      event.remainingPlaces > 1 ? 's' : ''
+                    }}
+                    restante{{ event.remainingPlaces > 1 ? 's' : '' }} sur {{ event.capacity }}
+                  </span>
+                  <span class="gauge-percent" aria-hidden="true">{{ fillPercent(event) }} %</span>
+                </p>
+                <div class="gauge-track" aria-hidden="true">
+                  <span class="gauge-fill" [style.width.%]="fillPercent(event)"></span>
+                </div>
+              </div>
 
               @if (registration) {
                 <!-- Ticket 3 : billet généré par le worker, quelques secondes après la confirmation -->
@@ -196,6 +208,20 @@ export class EventList {
       return 'Gratuit';
     }
     return EUROS.format(event.priceCents / 100);
+  }
+
+  /** Taux de remplissage de l'événement, en % arrondi (jauge). */
+  protected fillPercent(event: EventItem): number {
+    if (!event.capacity) {
+      return 100;
+    }
+    return Math.round(((event.capacity - event.remainingPlaces) / event.capacity) * 100);
+  }
+
+  /** Couleur de la jauge : < 60 % vert, < 90 % orange, au-delà rouge. */
+  protected fillLevel(event: EventItem): 'low' | 'mid' | 'high' {
+    const percent = this.fillPercent(event);
+    return percent < 60 ? 'low' : percent < 90 ? 'mid' : 'high';
   }
 
   protected register(event: EventItem): void {

@@ -12,11 +12,3 @@
 @import './styles/layout.css';
 @import './styles/login.css';
 @import './styles/events.css';
-
-/* Ticket 1 : places restantes, états « Inscrit » / « Complet » */
-.places {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
