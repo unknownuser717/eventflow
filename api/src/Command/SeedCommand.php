@@ -28,6 +28,8 @@ final class SeedCommand
         $users = [
             ['user@eventflow.test', []],
             ['admin@eventflow.test', ['ROLE_ADMIN']],
+            // Ticket 4A : bénévole à l'entrée, accès à la page « Contrôle »
+            ['scanner@eventflow.test', ['ROLE_SCANNER']],
         ];
         foreach ($users as [$email, $roles]) {
             if ($this->em->getRepository(User::class)->findOneBy(['email' => $email])) {
