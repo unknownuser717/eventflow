@@ -95,6 +95,21 @@
   }
 }
 
+/* Très petits écrans (≤ 360 px) : talon plus étroit pour laisser respirer le corps */
+@media (max-width: 22.5rem) {
+  .ticket {
+    --stub-width: 5rem;
+  }
+
+  .ticket-day {
+    font-size: 2.25rem;
+  }
+
+  .ticket-body {
+    padding-inline: var(--space-4) var(--space-3);
+  }
+}
+
 /* Perforation entre talon et corps */
 .ticket::before {
   content: '';
