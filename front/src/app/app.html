@@ -1,16 +1,112 @@
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
 <header class="topbar">
-  <a routerLink="/events" class="brand">EventFlow</a>
-  @if (auth.isAuthenticated()) {
-    <span class="muted"
-      >{{ auth.email() }}
-      @if (auth.isAdmin()) {
-        (admin)
-      }
-    </span>
-    <button type="button" (click)="logout()">Déconnexion</button>
-  }
+  <div class="topbar-inner container">
+    <a routerLink="/events" class="brand">
+      <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path
+          d="M4 9a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v3a4 4 0 0 0 0 8v3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-3a4 4 0 0 0 0-8z"
+          fill="currentColor"
+        />
+        <path
+          d="M20 9v14"
+          stroke="var(--color-bg)"
+          stroke-width="2"
+          stroke-dasharray="2 2.5"
+          stroke-linecap="round"
+        />
+      </svg>
+      <span class="brand-name">Event<span class="brand-accent">Flow</span></span>
+    </a>
+
+    @if (auth.isAuthenticated()) {
+      <button
+        type="button"
+        class="topbar-toggle btn btn-ghost"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="topbar-menu"
+        (click)="toggleMenu()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (menuOpen()) {
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" />
+          } @else {
+            <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" />
+          }
+        </svg>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <div id="topbar-menu" class="topbar-menu" [class.is-open]="menuOpen()">
+        <nav class="nav" aria-label="Navigation principale">
+          <a
+            routerLink="/events"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            class="nav-link"
+            >Événements</a
+          >
+          @if (showControl()) {
+            <a
+              routerLink="/controle"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+              class="nav-link"
+              >Contrôle</a
+            >
+          }
+        </nav>
+
+        <div class="user-menu">
+          <button
+            type="button"
+            class="user-menu-trigger"
+            [attr.aria-expanded]="userMenuOpen()"
+            aria-controls="user-menu-panel"
+            (click)="toggleUserMenu()"
+          >
+            <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+            <span class="user-menu-email">{{ auth.email() }}</span>
+            <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span class="visually-hidden">Menu du compte</span>
+          </button>
+
+          <div id="user-menu-panel" class="user-menu-panel" [class.is-open]="userMenuOpen()">
+            <div class="user-menu-who">
+              <span class="avatar avatar-lg" aria-hidden="true">{{ initials() }}</span>
+              <div>
+                <p class="user-menu-name">{{ auth.email() }}</p>
+                <p class="muted">{{ auth.isAdmin() ? 'Administrateur' : 'Participant' }}</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-block" (click)="logout()">
+              Déconnexion
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
 </header>
 
-<main>
+<main id="contenu" class="container" tabindex="-1">
   <router-outlet />
 </main>
+
+<footer class="site-footer">
+  <div class="container site-footer-inner">
+    <p class="site-footer-brand">
+      <span class="brand-name">Event<span class="brand-accent">Flow</span></span>
+      <span class="muted">La billetterie de l'association</span>
+    </p>
+    <ul class="site-footer-notes">
+      <li>Billets envoyés par mail</li>
+      <li>Paiement sécurisé par Stripe</li>
+      <li>© {{ year }}</li>
+    </ul>
+  </div>
+</footer>
+
+<app-toaster />

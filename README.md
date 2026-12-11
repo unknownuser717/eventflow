@@ -163,6 +163,42 @@ curl -s localhost:8000/api/events -H "Authorization: Bearer $TOKEN"
 
 ---
 
+## Design
+
+Identité « billetterie associative » : chaleureuse et vivante, mais sobre. Les événements sont des **billets** (talon daté, encoches et perforation en CSS).
+
+| Connexion | Événements | Mobile, mode sombre |
+|---|---|---|
+| ![Page de connexion](docs/design/login-light-1280.png) | ![Liste des événements](docs/design/events-light-1280.png) | ![Liste sur mobile en mode sombre](docs/design/events-dark-375.png) |
+
+**Palette** (contrastes vérifiés WCAG AA, texte ≥ 4.5:1 et éléments d'interface ≥ 3:1) :
+
+| Rôle | Clair | Sombre |
+|---|---|---|
+| Fond « papier » | `#FBF7F1` | `#16121C` |
+| Texte « encre prune » | `#231A2E` | `#F5EFE6` |
+| Accent vermillon (boutons, dates) | `#C2391F` | `#FF7A5C` |
+| Moutarde (décor uniquement) | `#F2B33D` | `#F2B33D` |
+| Jauge : libre / se remplit / presque plein | `#23834A` / `#A86200` / `#D1301F` | `#4CC27E` / `#F5A524` / `#FF6A55` |
+
+**Typographie** : [Bricolage Grotesque](https://fontsource.org/fonts/bricolage-grotesque) pour les titres (expressive), [Atkinson Hyperlegible Next](https://fontsource.org/fonts/atkinson-hyperlegible-next) pour le texte (conçue pour la lisibilité). Toutes deux auto-hébergées via `@fontsource`, sans CDN.
+
+**Organisation du CSS** : aucune librairie UI, uniquement des design tokens et des composants maison, importés depuis [front/src/styles.css](front/src/styles.css).
+
+| Fichier | Contenu |
+|---|---|
+| `styles/tokens.css` | couleurs clair/sombre, espacements, rayons, ombres, typo, durées |
+| `styles/base.css` | reset, typographie, focus visible, `.visually-hidden` |
+| `styles/buttons.css` · `forms.css` · `badges.css` · `alerts.css` · `skeleton.css` | composants réutilisables (`.btn-primary`, `.input`, `.badge-full`, `.alert-success`, `.skeleton`...) |
+| `styles/layout.css` · `login.css` · `events.css` | barre du haut, pied de page, pages |
+| `styles/toasts.css` | notifications ([`ToastService`](front/src/app/core/toast.service.ts) : `toasts.success('Titre', 'message')`) |
+| `styles/scan.css` | kit prêt pour la future page de contrôle (ticket 4) : `.scan-screen.scan-ok/.scan-warn/.scan-ko`, `.scan-pending` |
+| `styles/motion.css` | micro-animations |
+
+**Accessibilité** : mode sombre automatique (`prefers-color-scheme`), animations coupées avec `prefers-reduced-motion`, focus visible (y compris en contraste élevé), labels sur tous les champs, messages annoncés (`aria-live`, `role="alert"`), la couleur n'est jamais la seule information (badges à pastille de forme différente, jauge doublée d'un texte), cibles tactiles de 44 px. Mise en page pensée mobile d'abord, vérifiée à 320, 375, 768 et 1280 px.
+
+---
+
 ## Tests et CI
 
 | | Outil | Base utilisée |

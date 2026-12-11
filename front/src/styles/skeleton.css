@@ -1,0 +1,50 @@
+/*
+ * Squelettes de chargement : blocs gris animés qui reprennent la forme du contenu attendu.
+ * Toujours aria-hidden="true", accompagnés d'un texte .visually-hidden « Chargement… » (role="status").
+ */
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--color-surface) 55%, transparent) 50%,
+      transparent 100%
+    )
+    var(--color-surface-sunken);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-text {
+  height: 0.9em;
+  margin-block: 0.35em;
+}
+
+.skeleton-title {
+  height: 1.4em;
+  width: 70%;
+}
+
+.skeleton-pill {
+  height: 1.6rem;
+  width: 6rem;
+  border-radius: var(--radius-pill);
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

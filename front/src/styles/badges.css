@@ -1,0 +1,85 @@
+/*
+ * Badges d'état. La couleur n'est jamais la seule information : chaque badge a un libellé
+ * et une pastille de forme différente selon l'état.
+ *   .badge-free        Gratuit
+ *   .badge-paid        Payant
+ *   .badge-full        Complet
+ *   .badge-registered  Inscrit / Payé
+ *   .badge-pending     Paiement en attente
+ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.7em;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.badge::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.badge-free {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.badge-paid {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.badge-full {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.badge-full::before {
+  border-radius: 1px; /* carré : « stop » */
+}
+
+.badge-registered {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.badge-registered::before {
+  /* coche */
+  width: 0.35em;
+  height: 0.65em;
+  border-radius: 0;
+  background: none;
+  border: solid currentColor;
+  border-width: 0 0.15em 0.15em 0;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+
+.badge-pending {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.badge-pending::before {
+  /* demi-cercle : « en cours » */
+  background: conic-gradient(currentColor 0 50%, transparent 50% 100%);
+  border: 1.5px solid currentColor;
+}
+
+@media (prefers-color-scheme: dark) {
+  .badge-paid {
+    color: var(--color-accent);
+  }
+}

@@ -1,0 +1,464 @@
+/* Liste des événements : en-tête de page, cartes-billets, jauge de places. */
+
+/* ---------- En-tête de page ---------- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 2px dashed var(--color-border);
+}
+
+.page-kicker {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  padding: 0.15em 0.7em;
+  border-radius: var(--radius-pill);
+  background: var(--color-highlight);
+  color: #231a2e;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+.page-subtitle {
+  max-width: 46ch;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+.page-count {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.page-count strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+}
+
+/* ---------- Grille de billets ---------- */
+.cards {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Carte-billet : talon (date, prix) | perforation | corps.
+ * Les deux encoches demi-cercle sont découpées par un mask ; la ligne de perforation est un dégradé pointillé.
+ */
+.ticket {
+  --stub-width: 6.25rem;
+  --notch: 0.75rem;
+  --ticket-bg: var(--color-surface);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--stub-width) 1fr;
+  min-height: 13rem;
+  border-radius: var(--radius-lg);
+  background: var(--ticket-bg);
+  filter: drop-shadow(0 1px 1px rgb(35 26 46 / 0.06)) drop-shadow(0 6px 14px rgb(35 26 46 / 0.08));
+  mask:
+    radial-gradient(
+        circle at var(--stub-width) 0,
+        transparent var(--notch),
+        #000 calc(var(--notch) + 0.5px)
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle at var(--stub-width) 100%,
+        transparent var(--notch),
+        #000 calc(var(--notch) + 0.5px)
+      )
+      bottom / 100% 51% no-repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ticket {
+    filter: none;
+    outline: 1px solid var(--color-border);
+    outline-offset: -1px;
+  }
+}
+
+/* Très petits écrans (≤ 360 px) : talon plus étroit pour laisser respirer le corps */
+@media (max-width: 22.5rem) {
+  .ticket {
+    --stub-width: 5rem;
+  }
+
+  .ticket-day {
+    font-size: 2.25rem;
+  }
+
+  .ticket-body {
+    padding-inline: var(--space-4) var(--space-3);
+  }
+}
+
+/* Perforation entre talon et corps */
+.ticket::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--notch) + var(--space-1));
+  bottom: calc(var(--notch) + var(--space-1));
+  left: calc(var(--stub-width) - 1px);
+  width: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-border-strong) 0 5px,
+    transparent 5px 11px
+  );
+  opacity: 0.55;
+}
+
+.ticket-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: var(--color-surface-2);
+  text-align: center;
+}
+
+.ticket-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.ticket-weekday,
+.ticket-month {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ticket-weekday {
+  color: var(--color-text-muted);
+}
+
+.ticket-day {
+  margin-block: var(--space-1);
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--color-accent);
+}
+
+.ticket-month {
+  font-size: var(--text-sm);
+}
+
+.ticket-time {
+  margin-top: var(--space-2);
+  padding: 0.2em 0.5em;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ticket .price {
+  font-size: var(--text-sm);
+  white-space: normal;
+}
+
+.ticket .price::before {
+  display: none;
+}
+
+.ticket-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5) var(--space-4) var(--space-4) var(--space-5);
+}
+
+.ticket-title {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.ticket-meta {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.ticket-meta span {
+  display: block;
+}
+
+.ticket-meta span::first-letter {
+  text-transform: uppercase;
+}
+
+.ticket-meta svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.2em;
+  color: var(--color-accent);
+}
+
+.ticket-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-sm);
+}
+
+/* Inscrit : talon teinté d'accent */
+.ticket.is-registered .ticket-stub {
+  background: var(--color-accent-soft);
+}
+
+/* Complet : billet légèrement estompé (le texte reste contrasté) */
+.ticket.is-full .ticket-stub {
+  background: var(--color-surface-sunken);
+}
+
+.ticket.is-full .ticket-day {
+  color: var(--color-text-muted);
+}
+
+/* ---------- États et jauge de places ---------- */
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gauge {
+  --gauge-color: var(--color-gauge-low);
+}
+
+.gauge[data-level='mid'] {
+  --gauge-color: var(--color-gauge-mid);
+}
+
+.gauge[data-level='high'] {
+  --gauge-color: var(--color-gauge-high);
+}
+
+.gauge-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gauge-percent {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.gauge-track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.gauge-fill {
+  display: block;
+  height: 100%;
+  min-width: 0.5rem;
+  border-radius: inherit;
+  background: var(--gauge-color);
+  transition: width var(--duration-slow) var(--ease-out);
+}
+
+/* Mode contraste élevé : les fonds sont effacés, on redonne une couleur système à la jauge */
+@media (forced-colors: active) {
+  .gauge-track {
+    border: 1px solid CanvasText;
+  }
+
+  .gauge-fill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------- Actions du billet ---------- */
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.ticket-actions .btn {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+}
+
+.ticket-actions .btn-primary,
+.ticket-actions .btn-ink {
+  flex: 1 1 auto;
+}
+
+.ticket-actions > p {
+  flex-basis: 100%;
+}
+
+.ticket-preparing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ticket-expiry {
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* Pastille qui « respire » : quelque chose se prépare */
+.pulse {
+  flex-shrink: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+/* ---------- États vide, erreur et chargement ---------- */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 32rem;
+  margin: var(--space-6) auto;
+  padding: var(--space-7) var(--space-5);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+  text-align: center;
+}
+
+.cards > .state {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.state-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  color: var(--color-text-muted);
+  transform: rotate(-8deg);
+}
+
+.state-error {
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+}
+
+.state-error .state-icon {
+  color: var(--color-danger);
+}
+
+.ticket-skeleton .ticket-stub {
+  justify-content: space-between;
+}
+
+.skeleton-day {
+  width: 2.75rem;
+  height: 4rem;
+}
+
+.skeleton-price {
+  width: 4rem;
+}
+
+.skeleton-short {
+  width: 60%;
+}
+
+.skeleton-gauge {
+  height: 0.5rem;
+  margin-top: var(--space-3);
+}
+
+.skeleton-button {
+  width: 100%;
+  height: 2.75rem;
+  margin-top: auto;
+}
+
+/* ---------- Bannière de retour de Stripe ---------- */
+.payment-banner {
+  align-items: center;
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  border-left-width: 6px;
+  box-shadow: var(--shadow-md);
+  animation: slide-down var(--duration-slow) var(--ease-out);
+}
+
+.payment-banner .alert-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.35rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.payment-banner .alert-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.payment-banner .btn {
+  flex-shrink: 0;
+  align-self: flex-start;
+}

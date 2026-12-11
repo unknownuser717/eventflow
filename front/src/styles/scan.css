@@ -1,0 +1,100 @@
+/*
+ * Kit visuel de la page de contrôle des billets (/controle, utilisée sur téléphone).
+ * La page elle-même n'existe pas encore : ces classes sont prêtes à l'emploi.
+ *
+ *   <div class="scan-screen scan-ok" role="alert">          (scan-ok | scan-warn | scan-ko)
+ *     <svg class="scan-icon" aria-hidden="true">…</svg>
+ *     <p class="scan-title">Billet valide</p>
+ *     <p class="scan-detail">Jean Dupont · Concert</p>
+ *   </div>
+ *   <p class="scan-pending" aria-live="polite"><span class="scan-pending-count">3</span> scans en attente</p>
+ *
+ * Retour haptique conseillé côté TypeScript : try { navigator.vibrate?.([80, 40, 80]); } catch {}
+ */
+
+.scan-screen {
+  --scan-bg: var(--color-scan-ok);
+  --scan-fg: #ffffff;
+
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--scan-bg);
+  color: var(--scan-fg);
+  text-align: center;
+  animation: scan-in var(--duration-normal) var(--ease-spring);
+}
+
+.scan-ok {
+  --scan-bg: var(--color-scan-ok);
+}
+
+.scan-warn {
+  --scan-bg: var(--color-scan-warn);
+  --scan-fg: #231a2e; /* encre sur orange : 7.8:1 */
+}
+
+.scan-ko {
+  --scan-bg: var(--color-scan-ko);
+}
+
+.scan-icon {
+  width: min(40vw, 10rem);
+  height: min(40vw, 10rem);
+}
+
+.scan-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 9vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.scan-detail {
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+/* Compteur des scans enregistrés hors ligne, en attente d'envoi */
+.scan-pending {
+  position: fixed;
+  top: calc(var(--topbar-height) + var(--space-3));
+  right: var(--space-3);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-ink-contrast);
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
+}
+
+.scan-pending-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-highlight);
+  color: #231a2e;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+@keyframes scan-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
