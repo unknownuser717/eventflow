@@ -15,12 +15,12 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
 
     <!-- Ticket 2 : simple message au retour de Stripe. Rien n'est validé ici : seul le webhook passe l'inscription à « payée ». -->
     @if (payment() === 'success') {
-      <p class="banner banner-ok" role="status">
+      <p class="alert alert-success" role="status">
         Merci ! Votre paiement est en cours de confirmation par Stripe : votre inscription
         apparaîtra comme payée d'ici quelques instants.
       </p>
     } @else if (payment() === 'cancel') {
-      <p class="banner" role="status">
+      <p class="alert alert-warning" role="status">
         Paiement annulé. Votre place reste réservée quelques minutes : vous pouvez payer ou annuler
         votre inscription.
       </p>
