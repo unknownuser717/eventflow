@@ -8,7 +8,7 @@ import { ToastService } from './toast.service';
     <section class="toaster" aria-label="Notifications">
       <ol class="toaster-list" role="status" aria-live="polite">
         @for (toast of toasts.toasts(); track toast.id) {
-          <li class="toast" [class]="'toast toast-' + toast.kind">
+          <li [class]="'toast toast-' + toast.kind">
             <svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true">
               @switch (toast.kind) {
                 @case ('success') {
