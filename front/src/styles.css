@@ -1,21 +1,9 @@
+/* Polices auto-hébergées (@fontsource) */
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
 @import './styles/tokens.css';
-
-/* Styles volontairement minimaux : ajoutez la librairie UI de votre choix si besoin. */
-:root {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  color: #1f2328;
-  background: #f6f7f9;
-  --accent: #4f46e5;
-}
-
-body {
-  margin: 0;
-}
+@import './styles/base.css';
 
 main {
   max-width: 60rem;
