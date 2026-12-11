@@ -10,6 +10,7 @@
 @import './styles/alerts.css';
 @import './styles/skeleton.css';
 @import './styles/layout.css';
+@import './styles/login.css';
 
 .cards {
   list-style: none;
@@ -29,13 +30,6 @@
 .card h2 {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;
-}
-
-.login {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-width: 22rem;
 }
 
 /* Ticket 1 : places restantes, états « Inscrit » / « Complet » */

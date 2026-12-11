@@ -25,6 +25,11 @@
   --color-accent-soft: #fde7e1;
   --color-highlight: #f2b33d; /* moutarde, décoratif uniquement (jamais du texte) */
 
+  /* Couleurs de marque fixes : identiques en clair et en sombre (aplats avec texte blanc) */
+  --color-brand: #c2391f;
+  --color-brand-deep: #8f2812;
+  --color-brand-contrast: #ffffff;
+
   /* Bouton secondaire « encre » */
   --color-ink: #231a2e;
   --color-ink-contrast: #ffffff;
