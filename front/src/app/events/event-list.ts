@@ -43,9 +43,9 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
               @if (registration?.status === 'pending_payment') {
                 <span class="badge badge-pending">Paiement en attente</span>
               } @else if (registration?.status === 'paid') {
-                <span class="badge badge-ok">Payé</span>
+                <span class="badge badge-registered">Payé</span>
               } @else if (registration) {
-                <span class="badge badge-ok">Inscrit</span>
+                <span class="badge badge-registered">Inscrit</span>
               } @else if (event.remainingPlaces === 0) {
                 <span class="badge badge-full">Complet</span>
               }
