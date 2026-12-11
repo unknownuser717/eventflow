@@ -116,6 +116,7 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
           @let registration = registrationsByEvent().get(event['@id']);
           <li
             class="card ticket"
+            [style.--i]="$index"
             [class.is-registered]="registration"
             [class.is-full]="!registration && event.remainingPlaces === 0"
           >
