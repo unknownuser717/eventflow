@@ -91,3 +91,73 @@
     --color-overlay: rgb(0 0 0 / 0.6);
   }
 }
+
+/* ---------- Espacements, rayons, ombres, typographie, mouvement ---------- */
+:root {
+  /* Espacements : échelle de 4 px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Rayons */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-pill: 999px;
+
+  /* Ombres teintées d'encre prune, plus douces qu'un noir pur */
+  --shadow-sm: 0 1px 2px rgb(35 26 46 / 0.08);
+  --shadow-md: 0 4px 12px -2px rgb(35 26 46 / 0.12), 0 2px 4px rgb(35 26 46 / 0.06);
+  --shadow-lg: 0 16px 32px -8px rgb(35 26 46 / 0.22), 0 4px 8px rgb(35 26 46 / 0.08);
+
+  /* Typographie */
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body:
+    'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.625rem, 1.3rem + 1.4vw, 2.125rem);
+  --text-3xl: clamp(2rem, 1.5rem + 2.4vw, 3rem);
+
+  --leading-tight: 1.15;
+  --leading-normal: 1.55;
+
+  /* Mouvement (remis à zéro si prefers-reduced-motion) */
+  --duration-fast: 120ms;
+  --duration-normal: 220ms;
+  --duration-slow: 420ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Mise en page */
+  --container-max: 72rem;
+  --topbar-height: 4rem;
+  --focus-ring: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-focus);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.3);
+    --shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.6), 0 4px 8px rgb(0 0 0 / 0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+  }
+}
