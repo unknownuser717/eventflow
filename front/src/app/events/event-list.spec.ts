@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ToastService } from '../core/toast.service';
 import { EventList } from './event-list';
 
 const event = (id: number, remainingPlaces: number, priceCents = 0) => ({
@@ -163,5 +164,89 @@ describe('EventList', () => {
 
     expect(card.textContent).toContain('Billet en préparation : il arrive aussi par mail.');
     expect(card.textContent).not.toContain('Télécharger mon billet');
+  });
+});
+
+describe('EventList · notifications', () => {
+  let http: HttpTestingController;
+  let toasts: ToastService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [EventList],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    toasts = TestBed.inject(ToastService);
+  });
+
+  const confirmed = {
+    '@id': '/api/registrations/7',
+    id: 7,
+    event: '/api/events/1',
+    status: 'confirmed',
+    createdAt: '2030-01-01T09:00:00+00:00',
+    ticketAvailable: true,
+  };
+
+  async function render(registrations: object[] = []) {
+    const fixture = TestBed.createComponent(EventList);
+    http.expectOne('/api/events').flush({ member: [event(1, 2)], totalItems: 1 });
+    http
+      .expectOne('/api/registrations')
+      .flush({ member: registrations, totalItems: registrations.length });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function button(element: HTMLElement, label: string): HTMLButtonElement {
+    return Array.from(element.querySelectorAll<HTMLButtonElement>('.card button')).find(
+      (b) => b.textContent?.trim() === label,
+    )!;
+  }
+
+  it('confirme l’inscription par un toast de succès', async () => {
+    const element = await render();
+    button(element, "S'inscrire").click();
+    http.expectOne({ method: 'POST', url: '/api/registrations' }).flush(confirmed);
+
+    expect(toasts.toasts()[0]).toMatchObject({ kind: 'success', title: 'Inscription confirmée' });
+    expect(toasts.toasts()[0].message).toContain('Événement 1');
+  });
+
+  it('signale l’annulation par un toast', async () => {
+    const element = await render([confirmed]);
+    button(element, 'Annuler').click();
+    http.expectOne({ method: 'DELETE', url: '/api/registrations/7' }).flush(null);
+
+    expect(toasts.toasts()[0]).toMatchObject({ kind: 'info', title: 'Inscription annulée' });
+  });
+
+  it('signale le téléchargement du billet par un toast', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:billet');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const element = await render([confirmed]);
+
+    button(element, 'Télécharger mon billet').click();
+    http.expectOne('/api/registrations/7/ticket').flush(new Blob(['%PDF']));
+
+    expect(click).toHaveBeenCalled();
+    expect(toasts.toasts()[0]).toMatchObject({ kind: 'success', title: 'Billet téléchargé' });
+    expect(toasts.toasts()[0].message).toContain('billet-7.pdf');
+    click.mockRestore();
+  });
+
+  it('n’ajoute pas de toast quand l’inscription échoue (l’erreur reste dans la carte)', async () => {
+    const element = await render();
+    button(element, "S'inscrire").click();
+    http
+      .expectOne({ method: 'POST', url: '/api/registrations' })
+      .flush({ detail: 'Déjà inscrit.' }, { status: 409, statusText: 'Conflict' });
+
+    expect(toasts.toasts()).toEqual([]);
   });
 });
