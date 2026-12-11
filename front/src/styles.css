@@ -8,6 +8,7 @@
 @import './styles/forms.css';
 @import './styles/badges.css';
 @import './styles/alerts.css';
+@import './styles/skeleton.css';
 
 main {
   max-width: 60rem;
