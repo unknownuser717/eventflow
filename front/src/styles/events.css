@@ -341,3 +341,65 @@
     transform: scale(0.7);
   }
 }
+
+/* ---------- États vide, erreur et chargement ---------- */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 32rem;
+  margin: var(--space-6) auto;
+  padding: var(--space-7) var(--space-5);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+  text-align: center;
+}
+
+.cards > .state {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.state-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  color: var(--color-text-muted);
+  transform: rotate(-8deg);
+}
+
+.state-error {
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+}
+
+.state-error .state-icon {
+  color: var(--color-danger);
+}
+
+.ticket-skeleton .ticket-stub {
+  justify-content: space-between;
+}
+
+.skeleton-day {
+  width: 2.75rem;
+  height: 4rem;
+}
+
+.skeleton-price {
+  width: 4rem;
+}
+
+.skeleton-short {
+  width: 60%;
+}
+
+.skeleton-gauge {
+  height: 0.5rem;
+  margin-top: var(--space-3);
+}
+
+.skeleton-button {
+  width: 100%;
+  height: 2.75rem;
+  margin-top: auto;
+}

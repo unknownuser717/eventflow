@@ -46,9 +46,41 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
     }
 
     @if (loadError()) {
-      <p class="error" role="alert">{{ loadError() }}</p>
+      <div class="state state-error">
+        <svg class="state-icon" viewBox="0 0 64 64" aria-hidden="true">
+          <path
+            d="M8 20a4 4 0 0 1 4-4h40a4 4 0 0 1 4 4v6a6 6 0 0 0 0 12v6a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4v-6a6 6 0 0 0 0-12z"
+            fill="var(--color-danger-bg)"
+            stroke="currentColor"
+            stroke-width="2.5"
+          />
+          <path d="m26 26 12 12m0-12L26 38" stroke="currentColor" stroke-width="3" />
+        </svg>
+        <h2>Oups, la billetterie ne répond pas</h2>
+        <p class="error" role="alert">{{ loadError() }}</p>
+        <button type="button" class="btn btn-secondary" (click)="reload()">Réessayer</button>
+      </div>
     } @else if (events() === null) {
-      <p>Chargement…</p>
+      <div role="status">
+        <span class="visually-hidden">Chargement des événements…</span>
+        <ul class="cards" aria-hidden="true">
+          @for (placeholder of [1, 2, 3]; track placeholder) {
+            <li class="ticket ticket-skeleton">
+              <div class="ticket-stub">
+                <span class="skeleton skeleton-day"></span>
+                <span class="skeleton skeleton-pill skeleton-price"></span>
+              </div>
+              <div class="ticket-body">
+                <span class="skeleton skeleton-title"></span>
+                <span class="skeleton skeleton-text"></span>
+                <span class="skeleton skeleton-text skeleton-short"></span>
+                <span class="skeleton skeleton-gauge"></span>
+                <span class="skeleton skeleton-pill skeleton-button"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
     } @else {
       <ul class="cards">
         @for (event of events(); track event.id) {
@@ -200,7 +232,19 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
             </div>
           </li>
         } @empty {
-          <li>Aucun événement pour le moment.</li>
+          <li class="state state-empty">
+            <svg class="state-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <path
+                d="M8 20a4 4 0 0 1 4-4h40a4 4 0 0 1 4 4v6a6 6 0 0 0 0 12v6a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4v-6a6 6 0 0 0 0-12z"
+                fill="var(--color-surface-2)"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-dasharray="5 4"
+              />
+            </svg>
+            <h2>Aucun événement pour le moment.</h2>
+            <p class="muted">Revenez bientôt : l'association prépare les prochains rendez-vous.</p>
+          </li>
         }
       </ul>
     }
@@ -228,6 +272,11 @@ export class EventList {
 
   constructor() {
     this.load();
+  }
+
+  /** Bouton « Réessayer » de l'état d'erreur : recharge simplement la page. */
+  protected reload(): void {
+    this.document.location.reload();
   }
 
   /** « Gratuit » ou « 15,00 € » */
