@@ -114,7 +114,8 @@ services:
   stripe:
     image: stripe/stripe-cli:latest
     profiles: [stripe]
-    command: ["listen", "--forward-to", "http://api:8000/api/webhooks/stripe"]
+    # --events est obligatoire avec les versions récentes de la Stripe CLI.
+    command: ["listen", "--events", "checkout.session.completed,checkout.session.expired", "--forward-to", "http://api:8000/api/webhooks/stripe"]
     environment:
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
     depends_on:
