@@ -12,7 +12,7 @@ Votre travail consiste à **intégrer des briques hétérogènes** (paiement, fi
 | File de messages | RabbitMQ 4 | http://localhost:15672 (guest / guest) |
 | Boîte mail de dev | Mailpit | http://localhost:8025 |
 
-Comptes de démo : `user@eventflow.test` et `admin@eventflow.test`, mot de passe `password`.
+Comptes de démo : `user@eventflow.test`, `admin@eventflow.test` et `scanner@eventflow.test` (contrôle des billets, ticket 4A), mot de passe `password`.
 
 ---
 
@@ -160,6 +160,53 @@ TOKEN=$(curl -s -X POST localhost:8000/api/login -H 'Content-Type: application/j
   -d '{"email":"user@eventflow.test","password":"password"}' | jq -r .token)
 curl -s localhost:8000/api/events -H "Authorization: Bearer $TOKEN"
 ```
+
+---
+
+## Ticket 4A : contrôle des billets
+
+Page **Contrôle** (`/controle`) pour les bénévoles à l'entrée : la caméra du téléphone lit le QR code du billet (son UUID) et l'écran devient **vert** (valide), **orange** (déjà utilisé, avec l'heure du premier scan) ou **rouge** (inconnu), avec une vibration, puis revient au scan après 2 s. Le front est une **PWA** installable.
+
+**Compte** : `scanner@eventflow.test` / `password` (`ROLE_SCANNER`). Les admins y ont aussi accès (`role_hierarchy` : admin > scanner > utilisateur). Le lien « Contrôle » n'apparaît que pour ces deux rôles ; un simple participant est renvoyé vers `/events`, et l'API refuse de toute façon ses scans (403).
+
+**Parcours de démo**
+1. Avec `user@eventflow.test`, inscrivez-vous à un événement gratuit : le billet PDF arrive dans Mailpit (http://localhost:8025).
+2. Connectez-vous avec `scanner@eventflow.test`, ouvrez **Contrôle**, présentez le QR code du PDF à la caméra : **vert**.
+3. Présentez-le une deuxième fois : **orange**, « Premier scan à … ».
+4. Saisissez un code au hasard dans « Code du billet » (secours si la caméra est refusée ou absente) : **rouge**.
+
+**Un billet n'est validé qu'une fois, même avec deux scanners simultanés.** L'API ([TicketScanController](api/src/Controller/TicketScanController.php)) fait un seul `UPDATE ticket SET used_at = … WHERE id = … AND used_at IS NULL` et regarde le nombre de lignes modifiées (1 : valide, 0 : déjà utilisé). Démonstration :
+
+```bash
+make scan-concurrency n=10    # 10 scans simultanés du même billet -> 1 « valid », 9 « already_used »
+```
+
+| Réponse de `POST /api/tickets/{uuid}/scan` | Cas |
+|---|---|
+| `200 {"status":"valid","event":…,"participant":…}` | premier scan d'un billet confirmé ou payé |
+| `409 {"status":"already_used","firstScanAt":"2026-…T…+00:00"}` | billet déjà scanné |
+| `404 {"status":"unknown"}` | billet inexistant, UUID mal formé, inscription non confirmée |
+
+**Tester sur un téléphone.** Le navigateur n'ouvre la caméra qu'en **HTTPS** (ou sur `localhost`). Exposez le front par un tunnel HTTPS, l'API reste joignable via le proxy Angular :
+
+```bash
+cloudflared tunnel --url http://localhost:4200     # ou : ngrok http 4200
+```
+
+Ouvrez l'URL `https://….trycloudflare.com` affichée sur le téléphone. Ces domaines sont déjà autorisés par `allowedHosts` dans [angular.json](front/angular.json) ; pour un autre tunnel, ajoutez son domaine à cette liste.
+
+**PWA (installation, service worker).** Le service worker n'est actif que dans le build de **production** (`ng serve` de développement le désactive). Pour essayer l'installation :
+
+```bash
+docker compose stop front
+docker compose run --rm -p 4200:4200 front npx ng serve -c production --host 0.0.0.0
+```
+
+Puis « Installer l'application » dans le navigateur (ou « Ajouter à l'écran d'accueil »). `docker compose up -d front` relance ensuite le front habituel.
+
+**Hors ligne (wifi de salle capricieux).** Si l'API est injoignable, le scan est mis en file dans le `localStorage` du téléphone et l'écran l'indique (« Hors ligne : scan enregistré »). Un compteur « N scans en attente » reste visible. Au retour du réseau (événement `online`, ou à la réouverture de la page), la file est rejouée automatiquement et les résultats apparaissent dans « Derniers scans », marqués « synchronisé ». Limites assumées : le verdict n'est connu qu'à la synchronisation (le bénévole laisse entrer sur la foi du billet), et l'heure enregistrée côté API est celle de la synchronisation.
+
+Pour le tester : mode avion sur le téléphone (ou `docker compose stop api`), scannez, puis réactivez le réseau (ou `docker compose start api`).
 
 ---
 
