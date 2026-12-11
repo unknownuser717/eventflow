@@ -2,6 +2,7 @@ import { DatePipe, DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
+import { ToastService } from '../core/toast.service';
 import { apiErrorMessage, EventItem, EventService, Registration } from './event.service';
 
 /** « 15,00 € » (séparateur insécable fourni par Intl) */
@@ -253,6 +254,7 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
 export class EventList {
   private readonly service = inject(EventService);
   private readonly document = inject(DOCUMENT);
+  private readonly toasts = inject(ToastService);
 
   /** Ticket 2 : ?payment=success|cancel, ajouté par Stripe au retour (liaison des query params par le routeur). */
   readonly payment = input<string>();
@@ -309,6 +311,10 @@ export class EventList {
         if (registration.status === 'pending_payment' && registration.checkoutUrl) {
           this.pay(registration);
         } else {
+          this.toasts.success(
+            'Inscription confirmée',
+            `Vous êtes inscrit à « ${event.title} ». Votre billet arrive par mail.`,
+          );
           this.load();
         }
       },
@@ -318,6 +324,7 @@ export class EventList {
 
   protected pay(registration: Registration): void {
     if (registration.checkoutUrl) {
+      this.toasts.info('Redirection vers le paiement…', 'Paiement sécurisé par Stripe.');
       this.document.location.assign(registration.checkoutUrl);
     }
   }
@@ -336,6 +343,7 @@ export class EventList {
         link.download = `billet-${registration.id}.pdf`;
         link.click();
         URL.revokeObjectURL(url);
+        this.toasts.success('Billet téléchargé', `${link.download} · ${event.title}`);
         this.busy.set(null);
       },
       error: (error: unknown) => {
@@ -348,7 +356,10 @@ export class EventList {
   protected cancel(event: EventItem, registration: Registration): void {
     this.startAction(event);
     this.service.cancel(registration).subscribe({
-      next: () => this.load(),
+      next: () => {
+        this.toasts.info('Inscription annulée', `Votre place pour « ${event.title} » est libérée.`);
+        this.load();
+      },
       error: (error: unknown) => this.fail(event, error),
     });
   }
