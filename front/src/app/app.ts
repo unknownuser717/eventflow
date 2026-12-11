@@ -18,6 +18,8 @@ export class App {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Menu mobile (burger) déplié */
+  protected readonly menuOpen = signal(false);
   /** Menu utilisateur (avatar) déplié */
   protected readonly userMenuOpen = signal(false);
 
@@ -42,11 +44,16 @@ export class App {
       .subscribe(() => this.closeMenus());
   }
 
+  toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
+  }
+
   toggleUserMenu(): void {
     this.userMenuOpen.update((open) => !open);
   }
 
   closeMenus(): void {
+    this.menuOpen.set(false);
     this.userMenuOpen.set(false);
   }
 
