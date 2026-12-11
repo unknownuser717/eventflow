@@ -1,0 +1,158 @@
+/*
+ * Boutons : .btn + une variante.
+ *   .btn-primary   action principale (vermillon)
+ *   .btn-secondary action neutre (contour encre)
+ *   .btn-ghost     action discrète (sans fond)
+ *   .btn-danger    action destructrice (annuler une inscription)
+ * Tailles : .btn-sm, .btn-lg, .btn-block. Chargement : aria-busy="true" (spinner).
+ */
+
+.btn {
+  --btn-bg: var(--color-surface);
+  --btn-fg: var(--color-text);
+  --btn-border: var(--color-border-strong);
+  --btn-bg-hover: var(--color-surface-2);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem; /* cible tactile ≥ 44 px */
+  padding: var(--space-2) var(--space-4);
+  border: 1.5px solid var(--btn-border);
+  border-radius: var(--radius-pill);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--btn-bg-hover);
+  color: var(--btn-fg);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-pill);
+}
+
+.btn svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+}
+
+.btn-primary {
+  --btn-bg: var(--color-accent);
+  --btn-fg: var(--color-accent-contrast);
+  --btn-border: var(--color-accent);
+  --btn-bg-hover: var(--color-accent-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  --btn-bg: transparent;
+  --btn-fg: var(--color-text);
+  --btn-border: var(--color-border-strong);
+  --btn-bg-hover: var(--color-surface-2);
+}
+
+.btn-ink {
+  --btn-bg: var(--color-ink);
+  --btn-fg: var(--color-ink-contrast);
+  --btn-border: var(--color-ink);
+  --btn-bg-hover: var(--color-ink);
+}
+
+.btn-ghost {
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-bg-hover: var(--color-surface-2);
+}
+
+.btn-danger {
+  --btn-bg: transparent;
+  --btn-fg: var(--color-danger);
+  --btn-border: currentColor;
+  --btn-bg-hover: var(--color-danger-bg);
+}
+
+.btn-sm {
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.btn-lg {
+  min-height: 3.25rem;
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--text-lg);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* Désactivé : reste lisible (pas d'opacité trop faible), curseur explicite */
+.btn:disabled {
+  cursor: not-allowed;
+  box-shadow: none;
+  background: var(--color-surface-sunken);
+  border-color: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+/* Chargement : le texte reste en place (pas de saut de largeur), un spinner le recouvre */
+.btn[aria-busy='true'] {
+  color: transparent;
+  cursor: progress;
+}
+
+.btn[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2.5px solid var(--color-text-muted);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 700ms linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Groupe de boutons qui passe à la ligne proprement sur mobile */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

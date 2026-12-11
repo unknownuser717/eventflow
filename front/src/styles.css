@@ -4,6 +4,7 @@
 
 @import './styles/tokens.css';
 @import './styles/base.css';
+@import './styles/buttons.css';
 
 main {
   max-width: 60rem;
