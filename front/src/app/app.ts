@@ -19,6 +19,8 @@ export class App {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  protected readonly year = new Date().getFullYear();
+
   /** Menu mobile (burger) déplié */
   protected readonly menuOpen = signal(false);
   /** Menu utilisateur (avatar) déplié */
