@@ -123,48 +123,76 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
                 </div>
               </div>
 
-              @if (registration) {
-                <!-- Ticket 3 : billet généré par le worker, quelques secondes après la confirmation -->
-                @if (registration.ticketAvailable) {
+              <div class="ticket-actions">
+                @if (registration) {
+                  <!-- Ticket 3 : billet généré par le worker, quelques secondes après la confirmation -->
+                  @if (registration.ticketAvailable) {
+                    <button
+                      type="button"
+                      class="btn btn-ink"
+                      [disabled]="busy() === event.id"
+                      [attr.aria-label]="'Télécharger mon billet pour ' + event.title"
+                      (click)="downloadTicket(event, registration)"
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path
+                          d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                      Télécharger mon billet
+                    </button>
+                  } @else if (
+                    registration.status === 'confirmed' || registration.status === 'paid'
+                  ) {
+                    <p class="ticket-preparing">
+                      <span class="pulse" aria-hidden="true"></span>
+                      <span>Billet en préparation : il arrive aussi par mail.</span>
+                    </p>
+                  }
+                  @if (registration.status === 'pending_payment' && registration.checkoutUrl) {
+                    @if (registration.paymentExpiresAt) {
+                      <p class="ticket-expiry">
+                        Place réservée jusqu'à
+                        {{ registration.paymentExpiresAt | date: 'HH:mm' }}
+                      </p>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      [disabled]="busy() === event.id"
+                      [attr.aria-label]="'Payer ma place pour ' + event.title"
+                      (click)="pay(registration)"
+                    >
+                      Payer
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    [disabled]="busy() === event.id"
+                    [attr.aria-label]="'Annuler mon inscription à ' + event.title"
+                    (click)="cancel(event, registration)"
+                  >
+                    Annuler
+                  </button>
+                } @else {
                   <button
                     type="button"
                     class="btn btn-primary"
-                    [disabled]="busy() === event.id"
-                    (click)="downloadTicket(event, registration)"
+                    [disabled]="busy() === event.id || event.remainingPlaces === 0"
+                    [attr.aria-busy]="busy() === event.id"
+                    [attr.aria-label]="'S’inscrire à ' + event.title"
+                    (click)="register(event)"
                   >
-                    Télécharger mon billet
-                  </button>
-                } @else if (registration.status === 'confirmed' || registration.status === 'paid') {
-                  <p class="muted">Billet en préparation : il arrive aussi par mail.</p>
-                }
-                @if (registration.status === 'pending_payment' && registration.checkoutUrl) {
-                  <button
-                    type="button"
-                    class="btn btn-primary"
-                    [disabled]="busy() === event.id"
-                    (click)="pay(registration)"
-                  >
-                    Payer
+                    S'inscrire
                   </button>
                 }
-                <button
-                  type="button"
-                  class="btn btn-danger"
-                  [disabled]="busy() === event.id"
-                  (click)="cancel(event, registration)"
-                >
-                  Annuler
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  [disabled]="busy() === event.id || event.remainingPlaces === 0"
-                  (click)="register(event)"
-                >
-                  S'inscrire
-                </button>
-              }
+              </div>
 
               @if (errors()[event.id]; as message) {
                 <p class="error" role="alert">{{ message }}</p>
