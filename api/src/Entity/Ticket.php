@@ -14,6 +14,9 @@ use Symfony\Component\Uid\Uuid;
  * - Un seul billet par inscription : OneToOne, colonne registration_id UNIQUE en base.
  * - Le PDF n'est pas stocké : il est régénéré à la demande à partir de ces données.
  * - emailedAt : renseigné après l'envoi réussi du mail, pour ne jamais l'envoyer deux fois.
+ * - Ticket 4A : usedAt / usedBy, renseignés au premier scan valide à l'entrée (App\Controller\TicketScanController).
+ *   Ils ne sont écrits QUE par l'UPDATE conditionnel du contrôleur, jamais par un setter : c'est ce qui
+ *   garantit qu'un billet n'est validé qu'une fois, même avec deux scanners simultanés.
  *
  * Non exposé par API Platform : téléchargement via App\Controller\TicketController.
  */
@@ -33,6 +36,14 @@ class Ticket
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $emailedAt = null;
+
+    /** Ticket 4A : heure du premier scan valide (null = billet pas encore utilisé). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $usedAt = null;
+
+    /** Ticket 4A : email du contrôleur qui a validé le billet. */
+    #[ORM\Column(length: 180, nullable: true)]
+    private ?string $usedBy = null;
 
     public function __construct(Registration $registration)
     {
@@ -64,6 +75,21 @@ class Ticket
     public function isEmailed(): bool
     {
         return null !== $this->emailedAt;
+    }
+
+    public function getUsedAt(): ?\DateTimeImmutable
+    {
+        return $this->usedAt;
+    }
+
+    public function getUsedBy(): ?string
+    {
+        return $this->usedBy;
+    }
+
+    public function isUsed(): bool
+    {
+        return null !== $this->usedAt;
     }
 
     /** À appeler uniquement APRÈS un envoi réussi du mail. */
