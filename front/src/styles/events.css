@@ -46,3 +46,185 @@
   color: var(--color-text);
   font-family: var(--font-display);
 }
+
+/* ---------- Grille de billets ---------- */
+.cards {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Carte-billet : talon (date, prix) | perforation | corps.
+ * Les deux encoches demi-cercle sont découpées par un mask ; la ligne de perforation est un dégradé pointillé.
+ */
+.ticket {
+  --stub-width: 6.25rem;
+  --notch: 0.75rem;
+  --ticket-bg: var(--color-surface);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--stub-width) 1fr;
+  min-height: 13rem;
+  border-radius: var(--radius-lg);
+  background: var(--ticket-bg);
+  filter: drop-shadow(0 1px 1px rgb(35 26 46 / 0.06)) drop-shadow(0 6px 14px rgb(35 26 46 / 0.08));
+  mask:
+    radial-gradient(
+        circle at var(--stub-width) 0,
+        transparent var(--notch),
+        #000 calc(var(--notch) + 0.5px)
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle at var(--stub-width) 100%,
+        transparent var(--notch),
+        #000 calc(var(--notch) + 0.5px)
+      )
+      bottom / 100% 51% no-repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ticket {
+    filter: none;
+    outline: 1px solid var(--color-border);
+    outline-offset: -1px;
+  }
+}
+
+/* Perforation entre talon et corps */
+.ticket::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--notch) + var(--space-1));
+  bottom: calc(var(--notch) + var(--space-1));
+  left: calc(var(--stub-width) - 1px);
+  width: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-border-strong) 0 5px,
+    transparent 5px 11px
+  );
+  opacity: 0.55;
+}
+
+.ticket-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: var(--color-surface-2);
+  text-align: center;
+}
+
+.ticket-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.ticket-weekday,
+.ticket-month {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ticket-weekday {
+  color: var(--color-text-muted);
+}
+
+.ticket-day {
+  margin-block: var(--space-1);
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--color-accent);
+}
+
+.ticket-month {
+  font-size: var(--text-sm);
+}
+
+.ticket-time {
+  margin-top: var(--space-2);
+  padding: 0.2em 0.5em;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.ticket .price {
+  font-size: var(--text-sm);
+  white-space: normal;
+}
+
+.ticket .price::before {
+  display: none;
+}
+
+.ticket-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5) var(--space-4) var(--space-4) var(--space-5);
+}
+
+.ticket-title {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.ticket-meta {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.ticket-meta::first-letter {
+  text-transform: uppercase;
+}
+
+.ticket-meta svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.2em;
+  color: var(--color-accent);
+}
+
+.ticket-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-sm);
+}
+
+/* Inscrit : talon teinté d'accent */
+.ticket.is-registered .ticket-stub {
+  background: var(--color-accent-soft);
+}
+
+/* Complet : billet légèrement estompé (le texte reste contrasté) */
+.ticket.is-full .ticket-stub {
+  background: var(--color-surface-sunken);
+}
+
+.ticket.is-full .ticket-day {
+  color: var(--color-text-muted);
+}

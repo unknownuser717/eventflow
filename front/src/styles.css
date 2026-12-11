@@ -13,36 +13,10 @@
 @import './styles/login.css';
 @import './styles/events.css';
 
-.cards {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-}
-
-.card {
-  background: #fff;
-  border: 1px solid #e3e5e8;
-  border-radius: 0.5rem;
-  padding: 1rem;
-}
-
-.card h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-}
-
 /* Ticket 1 : places restantes, états « Inscrit » / « Complet » */
 .places {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-}
-
-/* Ticket 2 : prix, paiement en attente, bandeau au retour de Stripe */
-.price {
-  font-weight: 600;
-  margin: 0 0 0.5rem;
 }

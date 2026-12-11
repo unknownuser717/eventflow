@@ -53,75 +53,111 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
       <ul class="cards">
         @for (event of events(); track event.id) {
           @let registration = registrationsByEvent().get(event['@id']);
-          <li class="card">
-            <h2>{{ event.title }}</h2>
-            <p>{{ event.startsAt | date: 'EEEE d MMMM y, HH:mm' }} · {{ event.location }}</p>
-            <p class="price">{{ price(event) }}</p>
+          <li
+            class="card ticket"
+            [class.is-registered]="registration"
+            [class.is-full]="!registration && event.remainingPlaces === 0"
+          >
+            <!-- Talon : date en gros et prix -->
+            <div class="ticket-stub">
+              <time class="ticket-date" [attr.datetime]="event.startsAt">
+                <span class="ticket-weekday">{{ event.startsAt | date: 'EEE' }}</span>
+                <span class="ticket-day">{{ event.startsAt | date: 'd' }}</span>
+                <span class="ticket-month">{{ event.startsAt | date: 'MMM' }}</span>
+                <span class="ticket-time">{{ event.startsAt | date: 'HH:mm' }}</span>
+              </time>
+              <p
+                class="price badge"
+                [class.badge-free]="!event.priceCents"
+                [class.badge-paid]="event.priceCents"
+              >
+                {{ price(event) }}
+              </p>
+            </div>
 
-            <p class="places">
-              @if (registration?.status === 'pending_payment') {
-                <span class="badge badge-pending">Paiement en attente</span>
-              } @else if (registration?.status === 'paid') {
-                <span class="badge badge-registered">Payé</span>
-              } @else if (registration) {
-                <span class="badge badge-registered">Inscrit</span>
-              } @else if (event.remainingPlaces === 0) {
-                <span class="badge badge-full">Complet</span>
+            <div class="ticket-body">
+              <h2 class="ticket-title">{{ event.title }}</h2>
+              <p class="ticket-meta">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path
+                    d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Zm0-7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"
+                    fill="currentColor"
+                    fill-rule="evenodd"
+                  />
+                </svg>
+                <span
+                  >{{ event.startsAt | date: 'EEEE d MMMM y, HH:mm' }} · {{ event.location }}</span
+                >
+              </p>
+              @if (event.description) {
+                <p class="ticket-description">{{ event.description }}</p>
               }
-              <span class="muted">
-                {{ event.remainingPlaces }} place{{
-                  event.remainingPlaces > 1 ? 's' : ''
-                }}
-                restante{{ event.remainingPlaces > 1 ? 's' : '' }} sur {{ event.capacity }}
-              </span>
-            </p>
 
-            @if (registration) {
-              <!-- Ticket 3 : billet généré par le worker, quelques secondes après la confirmation -->
-              @if (registration.ticketAvailable) {
+              <p class="places">
+                @if (registration?.status === 'pending_payment') {
+                  <span class="badge badge-pending">Paiement en attente</span>
+                } @else if (registration?.status === 'paid') {
+                  <span class="badge badge-registered">Payé</span>
+                } @else if (registration) {
+                  <span class="badge badge-registered">Inscrit</span>
+                } @else if (event.remainingPlaces === 0) {
+                  <span class="badge badge-full">Complet</span>
+                }
+                <span class="muted">
+                  {{ event.remainingPlaces }} place{{
+                    event.remainingPlaces > 1 ? 's' : ''
+                  }}
+                  restante{{ event.remainingPlaces > 1 ? 's' : '' }} sur {{ event.capacity }}
+                </span>
+              </p>
+
+              @if (registration) {
+                <!-- Ticket 3 : billet généré par le worker, quelques secondes après la confirmation -->
+                @if (registration.ticketAvailable) {
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="busy() === event.id"
+                    (click)="downloadTicket(event, registration)"
+                  >
+                    Télécharger mon billet
+                  </button>
+                } @else if (registration.status === 'confirmed' || registration.status === 'paid') {
+                  <p class="muted">Billet en préparation : il arrive aussi par mail.</p>
+                }
+                @if (registration.status === 'pending_payment' && registration.checkoutUrl) {
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="busy() === event.id"
+                    (click)="pay(registration)"
+                  >
+                    Payer
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  [disabled]="busy() === event.id"
+                  (click)="cancel(event, registration)"
+                >
+                  Annuler
+                </button>
+              } @else {
                 <button
                   type="button"
                   class="btn btn-primary"
-                  [disabled]="busy() === event.id"
-                  (click)="downloadTicket(event, registration)"
+                  [disabled]="busy() === event.id || event.remainingPlaces === 0"
+                  (click)="register(event)"
                 >
-                  Télécharger mon billet
-                </button>
-              } @else if (registration.status === 'confirmed' || registration.status === 'paid') {
-                <p class="muted">Billet en préparation : il arrive aussi par mail.</p>
-              }
-              @if (registration.status === 'pending_payment' && registration.checkoutUrl) {
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  [disabled]="busy() === event.id"
-                  (click)="pay(registration)"
-                >
-                  Payer
+                  S'inscrire
                 </button>
               }
-              <button
-                type="button"
-                class="btn btn-danger"
-                [disabled]="busy() === event.id"
-                (click)="cancel(event, registration)"
-              >
-                Annuler
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="btn btn-primary"
-                [disabled]="busy() === event.id || event.remainingPlaces === 0"
-                (click)="register(event)"
-              >
-                S'inscrire
-              </button>
-            }
 
-            @if (errors()[event.id]; as message) {
-              <p class="error" role="alert">{{ message }}</p>
-            }
+              @if (errors()[event.id]; as message) {
+                <p class="error" role="alert">{{ message }}</p>
+              }
+            </div>
           </li>
         } @empty {
           <li>Aucun événement pour le moment.</li>
