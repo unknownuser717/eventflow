@@ -50,7 +50,8 @@
 }
 
 .btn:focus-visible {
-  outline: none;
+  /* contour transparent : invisible ici, mais redessiné en mode contraste élevé (forced-colors) */
+  outline: 3px solid transparent;
   box-shadow: var(--focus-ring);
   border-radius: var(--radius-pill);
 }

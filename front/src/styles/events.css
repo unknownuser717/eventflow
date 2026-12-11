@@ -194,7 +194,11 @@
   font-size: var(--text-sm);
 }
 
-.ticket-meta::first-letter {
+.ticket-meta span {
+  display: block;
+}
+
+.ticket-meta span::first-letter {
   text-transform: uppercase;
 }
 
@@ -280,6 +284,18 @@
   border-radius: inherit;
   background: var(--gauge-color);
   transition: width var(--duration-slow) var(--ease-out);
+}
+
+/* Mode contraste élevé : les fonds sont effacés, on redonne une couleur système à la jauge */
+@media (forced-colors: active) {
+  .gauge-track {
+    border: 1px solid CanvasText;
+  }
+
+  .gauge-fill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
 }
 
 /* ---------- Actions du billet ---------- */
