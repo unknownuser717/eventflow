@@ -11,7 +11,26 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
   selector: 'app-event-list',
   imports: [DatePipe],
   template: `
-    <h1>Événements à venir</h1>
+    <header class="page-header">
+      <div>
+        <p class="page-kicker">Billetterie</p>
+        <h1>Événements à venir</h1>
+        <p class="page-subtitle">
+          Réservez votre place en un clic. Les billets arrivent par mail et restent téléchargeables
+          ici.
+        </p>
+      </div>
+      @if (events(); as list) {
+        <p class="page-count" aria-live="polite">
+          <strong>{{ list.length }}</strong> événement{{ list.length > 1 ? 's' : '' }}
+          @if (registrations().length) {
+            · <strong>{{ registrations().length }}</strong> inscription{{
+              registrations().length > 1 ? 's' : ''
+            }}
+          }
+        </p>
+      }
+    </header>
 
     <!-- Ticket 2 : simple message au retour de Stripe. Rien n'est validé ici : seul le webhook passe l'inscription à « payée ». -->
     @if (payment() === 'success') {

@@ -1,0 +1,48 @@
+/* Liste des événements : en-tête de page, cartes-billets, jauge de places. */
+
+/* ---------- En-tête de page ---------- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 2px dashed var(--color-border);
+}
+
+.page-kicker {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  padding: 0.15em 0.7em;
+  border-radius: var(--radius-pill);
+  background: var(--color-highlight);
+  color: #231a2e;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+.page-subtitle {
+  max-width: 46ch;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+.page-count {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.page-count strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+}
