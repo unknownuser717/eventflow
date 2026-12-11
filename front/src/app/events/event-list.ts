@@ -12,6 +12,47 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
   selector: 'app-event-list',
   imports: [DatePipe],
   template: `
+    <!-- Ticket 2 : simple message au retour de Stripe. Rien n'est validé ici : seul le webhook passe l'inscription à « payée ». -->
+    @if ((payment() === 'success' || payment() === 'cancel') && !paymentBannerClosed()) {
+      <div
+        class="payment-banner alert"
+        [class.alert-success]="payment() === 'success'"
+        [class.alert-warning]="payment() === 'cancel'"
+        role="status"
+      >
+        <svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true">
+          @if (payment() === 'success') {
+            <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" />
+          } @else {
+            <path d="M12 7v6m0 3.5v.5" stroke="currentColor" stroke-width="2.6" />
+          }
+        </svg>
+        <div>
+          @if (payment() === 'success') {
+            <p class="alert-title">Paiement reçu, merci !</p>
+            <p>
+              Stripe confirme votre paiement : votre inscription apparaîtra comme payée d'ici
+              quelques instants.
+            </p>
+          } @else {
+            <p class="alert-title">Paiement annulé</p>
+            <p>
+              Votre place reste réservée quelques minutes : vous pouvez payer ou annuler votre
+              inscription.
+            </p>
+          }
+        </div>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-label="Fermer le message de paiement"
+          (click)="paymentBannerClosed.set(true)"
+        >
+          Fermer
+        </button>
+      </div>
+    }
+
     <header class="page-header">
       <div>
         <p class="page-kicker">Billetterie</p>
@@ -32,19 +73,6 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
         </p>
       }
     </header>
-
-    <!-- Ticket 2 : simple message au retour de Stripe. Rien n'est validé ici : seul le webhook passe l'inscription à « payée ». -->
-    @if (payment() === 'success') {
-      <p class="alert alert-success" role="status">
-        Merci ! Votre paiement est en cours de confirmation par Stripe : votre inscription
-        apparaîtra comme payée d'ici quelques instants.
-      </p>
-    } @else if (payment() === 'cancel') {
-      <p class="alert alert-warning" role="status">
-        Paiement annulé. Votre place reste réservée quelques minutes : vous pouvez payer ou annuler
-        votre inscription.
-      </p>
-    }
 
     @if (loadError()) {
       <div class="state state-error">
@@ -259,6 +287,8 @@ export class EventList {
   /** Ticket 2 : ?payment=success|cancel, ajouté par Stripe au retour (liaison des query params par le routeur). */
   readonly payment = input<string>();
 
+  /** Bannière de retour de Stripe fermée par l'utilisateur */
+  protected readonly paymentBannerClosed = signal(false);
   protected readonly events = signal<EventItem[] | null>(null);
   protected readonly registrations = signal<Registration[]>([]);
   protected readonly loadError = signal<string | null>(null);
