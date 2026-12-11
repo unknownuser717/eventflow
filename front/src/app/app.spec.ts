@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Routes } from '@angular/router';
 import { App } from './app';
+import { routes as appRoutes } from './app.routes';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -90,5 +91,21 @@ describe('App · barre du haut connectée', () => {
 
     const adminSansPage = await render('admin@eventflow.test', ['ROLE_ADMIN']);
     expect(adminSansPage.element.querySelector('.nav')?.textContent).not.toContain('Contrôle');
+  });
+
+  it('affiche « Contrôle » au scanner maintenant que la route /controle existe (ticket 4A)', async () => {
+    const scanner = await render(
+      'scanner@eventflow.test',
+      ['ROLE_SCANNER', 'ROLE_USER'],
+      appRoutes,
+    );
+    const link = Array.from(scanner.element.querySelectorAll<HTMLAnchorElement>('.nav-link')).find(
+      (a) => a.textContent?.trim() === 'Contrôle',
+    );
+    expect(link?.getAttribute('href')).toBe('/controle');
+    TestBed.resetTestingModule();
+
+    const user = await render('user@eventflow.test', ['ROLE_USER'], appRoutes);
+    expect(user.element.querySelector('.nav')?.textContent).not.toContain('Contrôle');
   });
 });

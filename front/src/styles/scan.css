@@ -98,3 +98,137 @@
     transform: scale(1.04);
   }
 }
+
+/* ---------- Page de contrôle (/controle), pensée pour le téléphone ---------- */
+.control-header {
+  margin-bottom: var(--space-4);
+}
+
+.scan-camera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+.scan-video-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: var(--radius-xl);
+  background: #231a2e; /* toujours sombre, comme un viseur, en clair comme en sombre */
+  box-shadow: var(--shadow-md);
+}
+
+.scan-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scan-video-frame:not(.is-active) .scan-video {
+  visibility: hidden;
+}
+
+.scan-camera-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Mobile : champ puis bouton pleine largeur ; à partir de 30rem, sur une ligne */
+.scan-manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 32rem;
+  margin: var(--space-5) auto 0;
+}
+
+@media (min-width: 30rem) {
+  .scan-manual {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .scan-manual .field {
+    flex: 1;
+  }
+
+  .scan-manual .btn {
+    margin-top: 1.6rem; /* aligné sur le champ, sous le label */
+  }
+}
+
+.scan-manual + .error {
+  max-width: 32rem;
+  margin: var(--space-3) auto 0;
+}
+
+.scan-history {
+  max-width: 32rem;
+  margin: var(--space-6) auto 0;
+}
+
+.scan-history h2 {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-lg);
+}
+
+.scan-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.scan-history-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+
+.scan-history-time {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.scan-history-who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scan-history-synced {
+  font-style: italic;
+}
+
+/* Le bouton « Scanner le suivant » reste lisible sur les trois fonds */
+.scan-screen .btn {
+  margin-top: var(--space-4);
+}
+
+.scan-warn .btn-ink {
+  --btn-bg: #231a2e;
+  --btn-fg: #ffffff;
+  --btn-border: #231a2e;
+}
+
+.scan-ok .btn-ink,
+.scan-ko .btn-ink {
+  --btn-bg: #ffffff;
+  --btn-fg: #231a2e;
+  --btn-border: #ffffff;
+  --btn-bg-hover: #f4ede3;
+}

@@ -24,7 +24,17 @@ export class AuthService {
   readonly payload = computed(() => decode(this.tokenSignal()));
   readonly isAuthenticated = computed(() => this.payload() !== null);
   readonly email = computed(() => this.payload()?.username ?? null);
-  readonly isAdmin = computed(() => this.payload()?.roles.includes('ROLE_ADMIN') ?? false);
+  readonly isAdmin = computed(() => this.hasRole('ROLE_ADMIN'));
+  /**
+   * Ticket 4A : accès au contrôle des billets. Le JWT contient les rôles de l'utilisateur, pas la
+   * hiérarchie de security.yaml : un admin n'a que ROLE_ADMIN dans son token, on le compte donc ici.
+   */
+  readonly isScanner = computed(() => this.hasRole('ROLE_SCANNER') || this.hasRole('ROLE_ADMIN'));
+
+  /** Le rôle figure-t-il dans le token ? (sans hiérarchie, voir isScanner) */
+  hasRole(role: string): boolean {
+    return this.payload()?.roles.includes(role) ?? false;
+  }
 
   login(email: string, password: string): Observable<{ token: string }> {
     return this.http

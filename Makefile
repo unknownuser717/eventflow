@@ -9,7 +9,7 @@
 	sf entity migration migrate seed require \
 	component service ng npm-install \
 	test test-api test-front lint fix ci \
-	mail-test worker-restart failed failed-retry queue tickets-resend stripe vendor perms
+	mail-test worker-restart failed failed-retry queue tickets-resend scan-concurrency stripe vendor perms
 
 DC   = docker compose
 API  = $(DC) exec api
@@ -154,3 +154,6 @@ perms: ## Linux/WSL : rend les fichiers générés par les conteneurs à votre u
 
 concurrency: ## Ticket 1 : N inscriptions simultanées, vérifie que la jauge tient (n=20)
 	$(API) php bin/console app:concurrency-test --requests=$(or $(n),20)
+
+scan-concurrency: ## Ticket 4A : N scans simultanés du même billet, vérifie qu'un seul est valide (n=10)
+	$(API) php bin/console app:scan:concurrency --requests=$(or $(n),10)

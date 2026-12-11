@@ -2,6 +2,11 @@ security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
+    # Ticket 4A : un admin peut tout contrôler, un scanner (bénévole à l'entrée) reste un utilisateur.
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_SCANNER
+        ROLE_SCANNER: ROLE_USER
+
     providers:
         app_user_provider:
             entity:
