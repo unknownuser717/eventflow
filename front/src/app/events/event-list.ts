@@ -62,7 +62,7 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
               @if (registration.ticketAvailable) {
                 <button
                   type="button"
-                  class="primary"
+                  class="btn btn-primary"
                   [disabled]="busy() === event.id"
                   (click)="downloadTicket(event, registration)"
                 >
@@ -74,7 +74,7 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
               @if (registration.status === 'pending_payment' && registration.checkoutUrl) {
                 <button
                   type="button"
-                  class="primary"
+                  class="btn btn-primary"
                   [disabled]="busy() === event.id"
                   (click)="pay(registration)"
                 >
@@ -83,6 +83,7 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
               }
               <button
                 type="button"
+                class="btn btn-danger"
                 [disabled]="busy() === event.id"
                 (click)="cancel(event, registration)"
               >
@@ -91,7 +92,7 @@ const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
             } @else {
               <button
                 type="button"
-                class="primary"
+                class="btn btn-primary"
                 [disabled]="busy() === event.id || event.remainingPlaces === 0"
                 (click)="register(event)"
               >

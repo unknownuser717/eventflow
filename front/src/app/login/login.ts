@@ -10,11 +10,18 @@ import { AuthService } from '../core/auth.service';
     <h1>Connexion</h1>
     <form [formGroup]="form" (ngSubmit)="submit()" class="card login">
       <label for="email">Email</label>
-      <input id="email" type="email" formControlName="email" autocomplete="username" />
+      <input
+        id="email"
+        class="input"
+        type="email"
+        formControlName="email"
+        autocomplete="username"
+      />
 
       <label for="password">Mot de passe</label>
       <input
         id="password"
+        class="input"
         type="password"
         formControlName="password"
         autocomplete="current-password"
@@ -24,7 +31,7 @@ import { AuthService } from '../core/auth.service';
         <p class="error" role="alert">{{ error() }}</p>
       }
 
-      <button type="submit" [disabled]="form.invalid || loading()">
+      <button type="submit" class="btn btn-primary" [disabled]="form.invalid || loading()">
         {{ loading() ? 'Connexion…' : 'Se connecter' }}
       </button>
       <p class="muted">
