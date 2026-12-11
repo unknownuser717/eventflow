@@ -85,6 +85,52 @@ describe('EventList', () => {
     expect(buttons).toEqual(['Payer', 'Annuler']);
   });
 
+  it('affiche des squelettes pendant le chargement, annoncés aux lecteurs d’écran', () => {
+    const fixture = TestBed.createComponent(EventList);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[role="status"]')?.textContent).toContain(
+      'Chargement des événements',
+    );
+    expect(element.querySelectorAll('.ticket-skeleton').length).toBe(3);
+    http.expectOne('/api/events').flush({ member: [], totalItems: 0 });
+    http.expectOne('/api/registrations').flush({ member: [], totalItems: 0 });
+  });
+
+  it('affiche un état vide quand il n’y a aucun événement', async () => {
+    const element = await render([]);
+
+    expect(element.querySelector('.state-empty')?.textContent).toContain(
+      'Aucun événement pour le moment.',
+    );
+  });
+
+  it('affiche un état d’erreur avec un bouton « Réessayer » quand l’API ne répond pas', async () => {
+    const fixture = TestBed.createComponent(EventList);
+    // forkJoin annule la requête des inscriptions dès que celle des événements échoue.
+    const registrations = http.expectOne('/api/registrations');
+    http.expectOne('/api/events').error(new ProgressEvent('error'));
+    expect(registrations.cancelled).toBe(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.state-error .error')?.textContent).toContain(
+      'Impossible de charger les événements',
+    );
+    expect(element.querySelector('.state-error button')?.textContent?.trim()).toBe('Réessayer');
+  });
+
+  it('colore la jauge selon le remplissage', async () => {
+    const element = await render([event(1, 3), event(2, 1), event(3, 0)]);
+    const levels = Array.from(element.querySelectorAll('.gauge')).map((g) =>
+      g.getAttribute('data-level'),
+    );
+
+    expect(levels).toEqual(['low', 'mid', 'high']);
+  });
+
   const registration = (status: string, ticketAvailable: boolean) => ({
     '@id': '/api/registrations/7',
     id: 7,
