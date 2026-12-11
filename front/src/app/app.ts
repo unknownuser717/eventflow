@@ -33,10 +33,15 @@ export class App {
     return (parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 1)).toUpperCase();
   });
 
-  /** Lien « Contrôle » : réservé aux admins, et seulement si la page de contrôle existe. */
-  protected readonly showControl = computed(
-    () => this.auth.isAdmin() && this.router.config.some((route) => route.path === 'controle'),
-  );
+  /**
+   * Lien « Contrôle » (ticket 4) : réservé aux rôles ROLE_SCANNER et ROLE_ADMIN,
+   * et affiché seulement quand la route /controle existe.
+   */
+  protected readonly showControl = computed(() => {
+    const roles = this.auth.payload()?.roles ?? [];
+    const allowed = roles.includes('ROLE_SCANNER') || roles.includes('ROLE_ADMIN');
+    return allowed && this.router.config.some((route) => route.path === 'controle');
+  });
 
   constructor() {
     this.router.events
